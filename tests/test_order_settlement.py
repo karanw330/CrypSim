@@ -295,3 +295,51 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             [(cancelled, "cancelled", 1, 100), (active, "completed", 1, 100)],
             [(BTC, 100, 1, 100)],
         ))
+
+    async def test_same_symbol_sells_keep_tokens_reserved_for_later_orders(self):
+        self.seed(0, ((BTC, 3),))
+        limit = await self.place("limit", "Sell", 1, 120)
+        stop = await self.place("stop-loss", "Sell", 2, 80)
+        await self.tick(BTC, 120)
+        self.assertEqual(self.snapshot(), (
+            (120, 0), [(BTC, 0, 2)],
+            [(limit, "completed", 1, 120), (stop, "active", 2, 160)],
+            [(BTC, 120, 1, 120)],
+        ))
+        await self.tick(BTC, 80)
+        self.assertEqual(self.snapshot(), (
+            (280, 0), [(BTC, 0, 0)],
+            [(limit, "completed", 1, 120), (stop, "completed", 2, 160)],
+            [(BTC, 120, 1, 120), (BTC, 160, 2, 80)],
+        ))
+
+    async def test_decimal_cash_can_fully_fund_two_pending_orders(self):
+        self.seed(0.3)
+        first = await self.place("limit", "Buy", 1, 0.1)
+        second = await self.place("stop-loss", "Buy", 1, 0.2, ETH)
+        await self.tick(BTC, 0.1)
+        await self.tick(ETH, 0.2)
+        wallet, holdings, orders, trades = self.snapshot()
+        for amount in wallet:
+            self.assertAlmostEqual(amount, 0)
+        self.assertEqual(holdings, [(BTC, 1, 0), (ETH, 1, 0)])
+        self.assertEqual(orders, [(first, "completed", 1, 0.1), (second, "completed", 1, 0.2)])
+        self.assertEqual(trades, [(BTC, 0.1, 1, 0.1), (ETH, 0.2, 1, 0.2)])
+
+    async def test_next_tick_retries_after_a_transient_settlement_failure(self):
+        self.seed(200)
+        order_id = await self.place("limit", "Buy", 2, 100)
+        with closing(db_init.get_db_connection()) as conn, conn:
+            conn.execute(
+                """CREATE TRIGGER fail_trade BEFORE INSERT ON trades
+                BEGIN SELECT RAISE(ABORT, 'forced test failure'); END"""
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            await self.tick(BTC, 100)
+        with closing(db_init.get_db_connection()) as conn, conn:
+            conn.execute("DROP TRIGGER fail_trade")
+
+        await self.tick(BTC, 100)
+        self.assertEqual(self.snapshot(), (
+            (0, 0), [(BTC, 2, 0)], [(order_id, "completed", 2, 200)], [(BTC, 200, 2, 100)],
+        ))
