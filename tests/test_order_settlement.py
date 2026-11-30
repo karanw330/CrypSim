@@ -343,3 +343,44 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.snapshot(), (
             (0, 0), [(BTC, 2, 0)], [(order_id, "completed", 2, 200)], [(BTC, 200, 2, 100)],
         ))
+
+    async def test_cancel_with_stale_status_after_fill_preserves_settlement(self):
+        self.seed(200)
+        order_id = await self.place("limit", "Buy", 2, 100)
+        test = self
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            def fill():
+                async def settle():
+                    result = await order_book.execute_trade_db(
+                        order_id, BTC, 200, 2, "Buy", USERNAME, 100, 100,
+                    )
+                    await asyncio.sleep(0)
+                    return result
+
+                return asyncio.run(settle())
+
+            class CancellationCursor(sqlite3.Cursor):
+                def fetchone(self):
+                    row = super().fetchone()
+                    if row is not None and "status" in row.keys() and row["status"] == "active":
+                        # The cancellation has read the active row but has yet to write.
+                        test.assertEqual(pool.submit(fill).result(timeout=5), "completed")
+                    return row
+
+            class CancellationConnection(sqlite3.Connection):
+                def cursor(self):
+                    return super().cursor(factory=CancellationCursor)
+
+            def cancellation_connection():
+                conn = sqlite3.connect(db_init.DB_PATH, factory=CancellationConnection)
+                conn.row_factory = sqlite3.Row
+                return conn
+
+            with patch.object(db_init, "get_db_connection", cancellation_connection):
+                result = await delorder(Del(order_id=order_id), User(username=USERNAME))
+
+        self.assertEqual(self.snapshot(), (
+            (0, 0), [(BTC, 2, 0)], [(order_id, "completed", 2, 200)], [(BTC, 200, 2, 100)],
+        ))
+        self.assertEqual(result["status"], "error")
