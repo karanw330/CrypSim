@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import closing
 from heapq import heappush, heappop
 import json
 from app.manager import manager
@@ -9,51 +11,73 @@ from app.routes.PydanticModels import OrderData
 # =========================
 
 async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub):
-    conn = get_db_connection()
-    c = conn.cursor()
-    
-    # 1. Record Trade
-    c.execute('''
-        INSERT INTO trades (symbol, price, quantity, timestamp, entry)
-        VALUES (?, ?, ?, datetime('now'), ?)
-    ''', (symbol, price, quantity, entry))
-    
-    # 2. Update Order Status
-    c.execute('UPDATE orders SET status = ?, price = ? WHERE order_id = ?', 
-              ('completed', price, order_id))
-    
-    # 3. Settlement
-    if side == "Buy":
-        c.execute('UPDATE users SET balance_usd = balance_usd - ?, locked_usd = locked_usd - ? WHERE username = ?',(price, locked_sub * quantity, user_id))
-        # Buyer gets Coin
-        
-        # Check if portfolio entry exists
-        port = c.execute('SELECT amount FROM portfolio WHERE user_id = ? AND symbol = ?', 
-                         (user_id, symbol)).fetchone()
-        if port:
-            c.execute('UPDATE portfolio SET amount = amount + ? WHERE user_id = ? AND symbol = ?', 
-                      (quantity, user_id, symbol))
-        else:
-            c.execute('INSERT INTO portfolio (user_id, symbol, amount) VALUES (?, ?, ?)',
-                      (user_id, symbol, quantity))
-            
-    elif side == "Sell":
-        # Seller gets USD (Coin already deducted on order placement)
-        c.execute('UPDATE users SET balance_usd = balance_usd + ? WHERE username = ?', (price, user_id))
-        c.execute('UPDATE portfolio SET locked_tokens = locked_tokens - ? WHERE user_id = ? AND symbol = ?', (quantity, user_id, symbol))
-        
-    # 4. Fetch and Push updated balance
-    user_row = c.execute('SELECT balance_usd FROM users WHERE username = ?', (user_id,)).fetchone()
+    with closing(get_db_connection()) as conn:
+        c = conn.cursor()
+        c.execute(
+            "UPDATE orders SET status = 'completed' WHERE order_id = ? AND status = 'active'",
+            (order_id,),
+        )
+        if c.rowcount == 0:
+            return None
+
+        if side == "Buy":
+            reserved = locked_sub * quantity
+            # The order update holds the write lock through the funds check and settlement.
+            c.execute(
+                """UPDATE users
+                SET balance_usd = balance_usd - ?, locked_usd = locked_usd - ?
+                WHERE username = ? AND balance_usd - (locked_usd - ?) >= ?""",
+                (price, reserved, user_id, reserved, price),
+            )
+            if c.rowcount == 0:
+                c.execute("UPDATE orders SET status = 'cancelled' WHERE order_id = ?", (order_id,))
+                c.execute(
+                    "UPDATE users SET locked_usd = locked_usd - ? WHERE username = ?",
+                    (reserved, user_id),
+                )
+                conn.commit()
+                return "cancelled"
+
+            portfolio = c.execute(
+                "SELECT amount FROM portfolio WHERE user_id = ? AND symbol = ?",
+                (user_id, symbol),
+            ).fetchone()
+            if portfolio:
+                c.execute(
+                    "UPDATE portfolio SET amount = amount + ? WHERE user_id = ? AND symbol = ?",
+                    (quantity, user_id, symbol),
+                )
+            else:
+                c.execute(
+                    "INSERT INTO portfolio (user_id, symbol, amount) VALUES (?, ?, ?)",
+                    (user_id, symbol, quantity),
+                )
+        elif side == "Sell":
+            # The available tokens were deducted at placement.
+            c.execute(
+                "UPDATE users SET balance_usd = balance_usd + ? WHERE username = ?",
+                (price, user_id),
+            )
+            c.execute(
+                "UPDATE portfolio SET locked_tokens = locked_tokens - ? WHERE user_id = ? AND symbol = ?",
+                (quantity, user_id, symbol),
+            )
+
+        c.execute("UPDATE orders SET price = ? WHERE order_id = ?", (price, order_id))
+        c.execute(
+            """INSERT INTO trades (symbol, price, quantity, timestamp, entry)
+            VALUES (?, ?, ?, datetime('now'), ?)""",
+            (symbol, price, quantity, entry),
+        )
+        user_row = c.execute("SELECT balance_usd FROM users WHERE username = ?", (user_id,)).fetchone()
+        conn.commit()
+
     if user_row:
-        new_balance = user_row['balance_usd']
-        import asyncio
         asyncio.create_task(manager.send_to_user(user_id, json.dumps({
             "data_type": "balance_update",
-            "balance_usd": new_balance
+            "balance_usd": user_row["balance_usd"],
         })))
-
-    conn.commit()
-    conn.close()
+    return "completed"
 
 # =========================
 #   HEAPS (In-Memory)
@@ -165,11 +189,13 @@ async def match_limit(buy_heap, sell_heap, security: str, last_price: float):
             heappop(buy_heap)
             if not await is_order_active(order_id): continue
             
-            await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Buy", order.user_id, last_price, limit_price)
+            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Buy", order.user_id, last_price, limit_price)
+            if status is None:
+                continue
             await manager.send_to_user(order.user_id, json.dumps({
                 "data_type": "limit_triggered", "side": "Buy", "security": security,
                 "order_id": order_id, "limit_price": float(limit_price), "last_price": float(last_price),
-                "status": "completed"
+                "status": status
             }))
         else:
             break
@@ -181,11 +207,13 @@ async def match_limit(buy_heap, sell_heap, security: str, last_price: float):
             heappop(sell_heap)
             if not await is_order_active(order_id): continue
             
-            await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Sell", order.user_id, last_price, 0)
+            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Sell", order.user_id, last_price, 0)
+            if status is None:
+                continue
             await manager.send_to_user(order.user_id, json.dumps({
                 "data_type": "limit_triggered", "side": "Sell", "security": security,
                 "order_id": order_id, "limit_price": float(limit_price), "last_price": float(last_price),
-                "status": "completed"
+                "status": status
             }))
         else:
             break
@@ -198,11 +226,13 @@ async def match_stop(buy_heap, sell_heap, security: str, last_price: float):
             heappop(buy_heap)
             if not await is_order_active(order_id): continue
             
-            await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Buy", order.user_id, last_price, stop_price)
+            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Buy", order.user_id, last_price, stop_price)
+            if status is None:
+                continue
             await manager.send_to_user(order.user_id, json.dumps({
                 "data_type": "stop_loss_triggered", "side": "Buy", "security": security,
                 "order_id": order_id, "stop_price": float(stop_price), "last_price": float(last_price),
-                "status": "completed"
+                "status": status
             }))
         else:
             break
@@ -215,11 +245,13 @@ async def match_stop(buy_heap, sell_heap, security: str, last_price: float):
             heappop(sell_heap)
             if not await is_order_active(order_id): continue
             
-            await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Sell", order.user_id, last_price, 0)
+            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Sell", order.user_id, last_price, 0)
+            if status is None:
+                continue
             await manager.send_to_user(order.user_id, json.dumps({
                 "data_type": "stop_loss_triggered", "side": "Sell", "security": security,
                 "order_id": order_id, "stop_price": float(stop_price), "last_price": float(last_price),
-                "status": "completed"
+                "status": status
             }))
         else:
             break

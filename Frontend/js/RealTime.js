@@ -382,9 +382,12 @@ second_socket.onmessage = function (event) {
         }
     }
     else if (user_trade_data['data_type'] === 'limit_triggered' || user_trade_data['data_type'] === 'stop_loss_triggered') {
-        showTradeNotification(`Order #${user_trade_data.order_id} executed!`, 5000);
-        // Remove from pending
         const order_id = user_trade_data.order_id;
+        const message = user_trade_data.status === 'cancelled'
+            ? `Order #${order_id} cancelled: insufficient funds at execution price.`
+            : `Order #${order_id} executed!`;
+        showTradeNotification(message, 5000);
+        // Remove from pending
         const element = document.getElementById(`ODID${order_id}`);
         if (element) element.remove();
         syncDashboard(); // Refresh balances and past orders
