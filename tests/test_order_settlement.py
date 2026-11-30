@@ -94,6 +94,8 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         await order_book.price_tick(symbol, price)
         await asyncio.sleep(0)
 
+    # Essential tests
+
     async def test_limit_buy_releases_full_reservation_after_price_improvement(self):
         self.seed(500)
         order_id = await self.place("limit", "Buy", 2, 120)
@@ -211,22 +213,6 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             [(BTC, 100, 1, 100), (BTC, 100, 1, 100)],
         ))
 
-    async def test_cancel_after_matcher_status_check_prevents_a_trade(self):
-        self.seed(200)
-        pending = await self.place("stop-loss", "Buy", 2, 100)
-        original_check = order_book.is_order_active
-
-        async def cancel_between_check_and_settlement(order_id):
-            active = await original_check(order_id)
-            result = await delorder(Del(order_id=order_id), User(username=USERNAME))
-            self.assertEqual(result["status"], "ok")
-            return active
-
-        with patch.object(order_book, "is_order_active", cancel_between_check_and_settlement):
-            await self.tick(BTC, 100)
-        self.assertEqual(self.snapshot(), ((200, 0), [], [(pending, "cancelled", 2, 200)], []))
-        self.assertEqual(self.notifications, [])
-
     async def test_cancelling_a_filled_order_preserves_settlement(self):
         self.seed(200, ((BTC, 1),))
         order_id = await self.place("stop-loss", "Sell", 1, 100)
@@ -236,27 +222,48 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "error")
         self.assertEqual(self.snapshot(), filled)
 
-    async def test_concurrent_settlement_of_same_order_debits_once(self):
-        self.seed(200)
-        order_id = await self.place("stop-loss", "Buy", 2, 100)
-        barrier = Barrier(2, timeout=5)
+    async def test_same_symbol_sells_keep_tokens_reserved_for_later_orders(self):
+        self.seed(0, ((BTC, 3),))
+        limit = await self.place("limit", "Sell", 1, 120)
+        stop = await self.place("stop-loss", "Sell", 2, 80)
+        await self.tick(BTC, 120)
+        self.assertEqual(self.snapshot(), (
+            (120, 0), [(BTC, 0, 2)],
+            [(limit, "completed", 1, 120), (stop, "active", 2, 160)],
+            [(BTC, 120, 1, 120)],
+        ))
+        await self.tick(BTC, 80)
+        self.assertEqual(self.snapshot(), (
+            (280, 0), [(BTC, 0, 0)],
+            [(limit, "completed", 1, 120), (stop, "completed", 2, 160)],
+            [(BTC, 120, 1, 120), (BTC, 160, 2, 80)],
+        ))
 
-        def worker():
-            async def settle():
-                barrier.wait()
-                status = await order_book.execute_trade_db(order_id, BTC, 200, 2, "Buy", USERNAME, 100, 100)
-                await asyncio.sleep(0)
-                return status
+    async def test_decimal_cash_can_fully_fund_two_pending_orders(self):
+        self.seed(0.3)
+        first = await self.place("limit", "Buy", 1, 0.1)
+        second = await self.place("stop-loss", "Buy", 1, 0.2, ETH)
+        await self.tick(BTC, 0.1)
+        await self.tick(ETH, 0.2)
+        wallet, holdings, orders, trades = self.snapshot()
+        for amount in wallet:
+            self.assertAlmostEqual(amount, 0)
+        self.assertEqual(holdings, [(BTC, 1, 0), (ETH, 1, 0)])
+        self.assertEqual(orders, [(first, "completed", 1, 0.1), (second, "completed", 1, 0.2)])
+        self.assertEqual(trades, [(BTC, 0.1, 1, 0.1), (ETH, 0.2, 1, 0.2)])
 
-            return asyncio.run(settle())
+    async def test_market_buy_uses_cents_and_preserves_pending_cash(self):
+        self.seed(0.30)
+        pending = await self.place("limit", "Buy", 1, 0.10, ETH)
+        market = await self.place("market", "Buy", 1, 0.20)
+        self.assertEqual(self.snapshot()[:3], (
+            (0.10, 0.10), [(BTC, 1, 0)],
+            [(pending, "active", 1, 0.10), (market, "completed", 1, 0.20)],
+        ))
+        await self.tick(ETH, 0.10)
+        self.assertEqual(self.snapshot()[0], (0, 0))
 
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            loop = asyncio.get_running_loop()
-            results = await asyncio.gather(*(loop.run_in_executor(pool, worker) for _ in range(2)))
-        self.assertCountEqual(results, ["completed", None])
-        self.assertEqual(self.snapshot(), ((0, 0), [(BTC, 2, 0)], [
-            (order_id, "completed", 2, 200),
-        ], [(BTC, 200, 2, 100)]))
+    # Additional tests
 
     async def test_trade_write_failure_rolls_back_and_recovery_settles_once(self):
         self.seed(200)
@@ -296,36 +303,6 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             [(BTC, 100, 1, 100)],
         ))
 
-    async def test_same_symbol_sells_keep_tokens_reserved_for_later_orders(self):
-        self.seed(0, ((BTC, 3),))
-        limit = await self.place("limit", "Sell", 1, 120)
-        stop = await self.place("stop-loss", "Sell", 2, 80)
-        await self.tick(BTC, 120)
-        self.assertEqual(self.snapshot(), (
-            (120, 0), [(BTC, 0, 2)],
-            [(limit, "completed", 1, 120), (stop, "active", 2, 160)],
-            [(BTC, 120, 1, 120)],
-        ))
-        await self.tick(BTC, 80)
-        self.assertEqual(self.snapshot(), (
-            (280, 0), [(BTC, 0, 0)],
-            [(limit, "completed", 1, 120), (stop, "completed", 2, 160)],
-            [(BTC, 120, 1, 120), (BTC, 160, 2, 80)],
-        ))
-
-    async def test_decimal_cash_can_fully_fund_two_pending_orders(self):
-        self.seed(0.3)
-        first = await self.place("limit", "Buy", 1, 0.1)
-        second = await self.place("stop-loss", "Buy", 1, 0.2, ETH)
-        await self.tick(BTC, 0.1)
-        await self.tick(ETH, 0.2)
-        wallet, holdings, orders, trades = self.snapshot()
-        for amount in wallet:
-            self.assertAlmostEqual(amount, 0)
-        self.assertEqual(holdings, [(BTC, 1, 0), (ETH, 1, 0)])
-        self.assertEqual(orders, [(first, "completed", 1, 0.1), (second, "completed", 1, 0.2)])
-        self.assertEqual(trades, [(BTC, 0.1, 1, 0.1), (ETH, 0.2, 1, 0.2)])
-
     async def test_next_tick_retries_after_a_transient_settlement_failure(self):
         self.seed(200)
         order_id = await self.place("limit", "Buy", 2, 100)
@@ -343,6 +320,75 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.snapshot(), (
             (0, 0), [(BTC, 2, 0)], [(order_id, "completed", 2, 200)], [(BTC, 200, 2, 100)],
         ))
+
+    async def test_cancel_recomputes_legacy_price_from_the_order_reservation(self):
+        self.seed(1)
+        pending = await self.place("stop-loss", "Buy", 1, 0.145)
+        other = await self.place("limit", "Buy", 1, 0.20, ETH)
+        self.assertEqual(self.snapshot()[0], (1, 0.35))
+        with closing(db_init.get_db_connection()) as conn, conn:
+            conn.execute("UPDATE orders SET price = 0.14 WHERE order_id = ?", (pending,))
+
+        result = await delorder(Del(order_id=pending), User(username=USERNAME))
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(self.snapshot(), (
+            (1, 0.20), [], [(pending, "cancelled", 1, 0.14), (other, "active", 1, 0.20)], [],
+        ))
+
+    async def test_startup_normalizes_legacy_reservations_per_pending_order(self):
+        self.seed(1)
+        first = await self.place("limit", "Buy", 1, 0.145)
+        second = await self.place("limit", "Buy", 1, 0.145, ETH)
+        with closing(db_init.get_db_connection()) as conn, conn:
+            conn.execute("UPDATE users SET locked_usd = 0.29 WHERE username = ?", (USERNAME,))
+            conn.execute("PRAGMA user_version = 0")
+        db_init.init_db()
+        self.assertEqual(self.snapshot()[0], (1, 0.30))
+
+        for order_id in (first, second):
+            result = await delorder(Del(order_id=order_id), User(username=USERNAME))
+            self.assertEqual(result["status"], "ok")
+        self.assertEqual(self.snapshot()[0], (1, 0))
+
+    # Advanced AI-assisted tests
+
+    async def test_cancel_after_matcher_status_check_prevents_a_trade(self):
+        self.seed(200)
+        pending = await self.place("stop-loss", "Buy", 2, 100)
+        original_check = order_book.is_order_active
+
+        async def cancel_between_check_and_settlement(order_id):
+            active = await original_check(order_id)
+            result = await delorder(Del(order_id=order_id), User(username=USERNAME))
+            self.assertEqual(result["status"], "ok")
+            return active
+
+        with patch.object(order_book, "is_order_active", cancel_between_check_and_settlement):
+            await self.tick(BTC, 100)
+        self.assertEqual(self.snapshot(), ((200, 0), [], [(pending, "cancelled", 2, 200)], []))
+        self.assertEqual(self.notifications, [])
+
+    async def test_concurrent_settlement_of_same_order_debits_once(self):
+        self.seed(200)
+        order_id = await self.place("stop-loss", "Buy", 2, 100)
+        barrier = Barrier(2, timeout=5)
+
+        def worker():
+            async def settle():
+                barrier.wait()
+                status = await order_book.execute_trade_db(order_id, BTC, 200, 2, "Buy", USERNAME, 100, 100)
+                await asyncio.sleep(0)
+                return status
+
+            return asyncio.run(settle())
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            loop = asyncio.get_running_loop()
+            results = await asyncio.gather(*(loop.run_in_executor(pool, worker) for _ in range(2)))
+        self.assertCountEqual(results, ["completed", None])
+        self.assertEqual(self.snapshot(), ((0, 0), [(BTC, 2, 0)], [
+            (order_id, "completed", 2, 200),
+        ], [(BTC, 200, 2, 100)]))
 
     async def test_cancel_with_stale_status_after_fill_preserves_settlement(self):
         self.seed(200)
@@ -384,43 +430,3 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             (0, 0), [(BTC, 2, 0)], [(order_id, "completed", 2, 200)], [(BTC, 200, 2, 100)],
         ))
         self.assertEqual(result["status"], "error")
-
-    async def test_market_buy_uses_cents_and_preserves_pending_cash(self):
-        self.seed(0.30)
-        pending = await self.place("limit", "Buy", 1, 0.10, ETH)
-        market = await self.place("market", "Buy", 1, 0.20)
-        self.assertEqual(self.snapshot()[:3], (
-            (0.10, 0.10), [(BTC, 1, 0)],
-            [(pending, "active", 1, 0.10), (market, "completed", 1, 0.20)],
-        ))
-        await self.tick(ETH, 0.10)
-        self.assertEqual(self.snapshot()[0], (0, 0))
-
-    async def test_cancel_recomputes_legacy_price_from_the_order_reservation(self):
-        self.seed(1)
-        pending = await self.place("stop-loss", "Buy", 1, 0.145)
-        other = await self.place("limit", "Buy", 1, 0.20, ETH)
-        self.assertEqual(self.snapshot()[0], (1, 0.35))
-        with closing(db_init.get_db_connection()) as conn, conn:
-            conn.execute("UPDATE orders SET price = 0.14 WHERE order_id = ?", (pending,))
-
-        result = await delorder(Del(order_id=pending), User(username=USERNAME))
-        self.assertEqual(result["status"], "ok")
-        self.assertEqual(self.snapshot(), (
-            (1, 0.20), [], [(pending, "cancelled", 1, 0.14), (other, "active", 1, 0.20)], [],
-        ))
-
-    async def test_startup_normalizes_legacy_reservations_per_pending_order(self):
-        self.seed(1)
-        first = await self.place("limit", "Buy", 1, 0.145)
-        second = await self.place("limit", "Buy", 1, 0.145, ETH)
-        with closing(db_init.get_db_connection()) as conn, conn:
-            conn.execute("UPDATE users SET locked_usd = 0.29 WHERE username = ?", (USERNAME,))
-            conn.execute("PRAGMA user_version = 0")
-        db_init.init_db()
-        self.assertEqual(self.snapshot()[0], (1, 0.30))
-
-        for order_id in (first, second):
-            result = await delorder(Del(order_id=order_id), User(username=USERNAME))
-            self.assertEqual(result["status"], "ok")
-        self.assertEqual(self.snapshot()[0], (1, 0))
