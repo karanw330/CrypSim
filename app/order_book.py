@@ -2,7 +2,9 @@ import asyncio
 from contextlib import closing
 from heapq import heappush, heappop
 import json
+import sqlite3
 from app.manager import manager
+from app.money import order_total_cents
 from app.db_init import get_db_connection
 from app.routes.PydanticModels import OrderData
 
@@ -11,6 +13,8 @@ from app.routes.PydanticModels import OrderData
 # =========================
 
 async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub):
+    fill_cents = order_total_cents(quantity, entry)
+    price = fill_cents / 100
     with closing(get_db_connection()) as conn:
         c = conn.cursor()
         c.execute(
@@ -21,18 +25,21 @@ async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, ent
             return None
 
         if side == "Buy":
-            reserved = locked_sub * quantity
+            reserved = order_total_cents(quantity, locked_sub)
             # The order update holds the write lock through the funds check and settlement.
             c.execute(
                 """UPDATE users
-                SET balance_usd = balance_usd - ?, locked_usd = locked_usd - ?
-                WHERE username = ? AND balance_usd - (locked_usd - ?) >= ?""",
-                (price, reserved, user_id, reserved, price),
+                SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) - ?) / 100.0,
+                    locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) - ?) / 100.0
+                WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
+                    - CAST(ROUND(locked_usd * 100) AS INTEGER) + ? >= ?""",
+                (fill_cents, reserved, user_id, reserved, fill_cents),
             )
             if c.rowcount == 0:
                 c.execute("UPDATE orders SET status = 'cancelled' WHERE order_id = ?", (order_id,))
                 c.execute(
-                    "UPDATE users SET locked_usd = locked_usd - ? WHERE username = ?",
+                    """UPDATE users SET locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) - ?) / 100.0
+                    WHERE username = ?""",
                     (reserved, user_id),
                 )
                 conn.commit()
@@ -55,8 +62,9 @@ async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, ent
         elif side == "Sell":
             # The available tokens were deducted at placement.
             c.execute(
-                "UPDATE users SET balance_usd = balance_usd + ? WHERE username = ?",
-                (price, user_id),
+                """UPDATE users SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) + ?) / 100.0
+                WHERE username = ?""",
+                (fill_cents, user_id),
             )
             c.execute(
                 "UPDATE portfolio SET locked_tokens = locked_tokens - ? WHERE user_id = ? AND symbol = ?",
@@ -180,16 +188,27 @@ async def stop_limit(order):
     await add_limit_order(order)
 
 
+async def settle_heap_order(heap, symbol, tick_price, side, reservation_price):
+    item = heappop(heap)
+    _, order_id, order = item
+    try:
+        if await is_order_active(order_id):
+            return await execute_trade_db(
+                order_id, symbol, order.order_quantity * tick_price, order.order_quantity,
+                side, order.user_id, tick_price, reservation_price,
+            )
+    except sqlite3.Error:
+        heappush(heap, item)
+        raise
+
+
 async def match_limit(buy_heap, sell_heap, security: str, last_price: float):
     # Match Buy Limits: Execute if Market Price <= Limit Price
     while buy_heap:
         neg_limit_price, order_id, order = buy_heap[0]
         limit_price = -neg_limit_price
         if last_price <= limit_price:
-            heappop(buy_heap)
-            if not await is_order_active(order_id): continue
-            
-            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Buy", order.user_id, last_price, limit_price)
+            status = await settle_heap_order(buy_heap, security, last_price, "Buy", limit_price)
             if status is None:
                 continue
             await manager.send_to_user(order.user_id, json.dumps({
@@ -204,10 +223,7 @@ async def match_limit(buy_heap, sell_heap, security: str, last_price: float):
     while sell_heap:
         limit_price, order_id, order = sell_heap[0]
         if last_price >= limit_price:
-            heappop(sell_heap)
-            if not await is_order_active(order_id): continue
-            
-            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Sell", order.user_id, last_price, 0)
+            status = await settle_heap_order(sell_heap, security, last_price, "Sell", 0)
             if status is None:
                 continue
             await manager.send_to_user(order.user_id, json.dumps({
@@ -223,10 +239,7 @@ async def match_stop(buy_heap, sell_heap, security: str, last_price: float):
     while buy_heap:
         stop_price, order_id, order = buy_heap[0]
         if last_price >= stop_price:
-            heappop(buy_heap)
-            if not await is_order_active(order_id): continue
-            
-            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Buy", order.user_id, last_price, stop_price)
+            status = await settle_heap_order(buy_heap, security, last_price, "Buy", stop_price)
             if status is None:
                 continue
             await manager.send_to_user(order.user_id, json.dumps({
@@ -242,10 +255,7 @@ async def match_stop(buy_heap, sell_heap, security: str, last_price: float):
         neg_stop_price, order_id, order = sell_heap[0]
         stop_price = -neg_stop_price
         if last_price <= stop_price:
-            heappop(sell_heap)
-            if not await is_order_active(order_id): continue
-            
-            status = await execute_trade_db(order_id, security, order.order_quantity*last_price, order.order_quantity, "Sell", order.user_id, last_price, 0)
+            status = await settle_heap_order(sell_heap, security, last_price, "Sell", 0)
             if status is None:
                 continue
             await manager.send_to_user(order.user_id, json.dumps({
