@@ -76,3 +76,29 @@ The first measured command assumes `/tmp` is backed by tmpfs. The second uses th
 Environment: CPython 3.12.14, SQLite 3.53.1, FastAPI 0.141.1, Starlette 1.6.0, and Pydantic 2.13.4. Debian 13 cloud VM, Linux-6.18.57-x86_64-with-glibc2.41, AMD EPYC 9V74, 9 visible logical CPUs, and 9.73 GiB visible RAM. SQLite used the stock application settings: `journal_mode=delete`, `synchronous=FULL` (2), 4 KiB pages, and foreign-key enforcement off.
 
 The timed path uses one Python process and no competing application clients or writers. This is a single-tick backlog test on fresh files, with warm filesystem caches after seeding and heap recovery. The tmpfs figures quantify the engine and SQLite path on a memory-backed filesystem. The ext4 figures include that VM volume's I/O and sync behavior. Neither storage environment represents a measured Render deployment. Absolute throughput and commit cost are host-specific. The raw per-run outputs are in [baseline-results.json](baseline-results.json).
+
+## November 30 settlement revalidation
+
+Validated `master` at `e4dbc09bd667388167d3af6d64e0577121d11483` using the REST placement handler and the production price-tick matching and settlement functions. The checks ran on CPython 3.12.14 and SQLite 3.53.1. Every case used a new disposable database. All three bulk benchmark fixtures still matched the REST handler.
+
+The requested scenarios passed 23 exact state comparisons, including placement, intermediate fills, final settlement, and final-tick replay. In this table, each value is **expected = actual**. Holdings show **available quantity / locked tokens**. Trades show **quantity × unit price = stored total**.
+
+| Case and checkpoint | Cash / locked USD | Holdings | Order status | Trades |
+| --- | --- | --- | --- | --- |
+| Limit buy, 2 at $100 | $800 / $0 | BTC 2 / 0 | #1 completed | BTC 2 × $100 = $200 |
+| Stop buy, 3 reserved at $100 and filled at $120 | $640 / $0 | BTC 3 / 0 | #1 completed | BTC 3 × $120 = $360 |
+| Limit buy, 2 reserved at $120 and filled at $90 | $820 / $0 | BTC 2 / 0 | #1 completed | BTC 2 × $90 = $180 |
+| Two-symbol sell, BTC filled first | $1,220 / $0 | BTC 3 / 0, ETH 4 / 3 | #1 completed, #2 active | BTC 2 × $110 = $220 |
+| Two-symbol sell, both filled | $1,340 / $0 | BTC 3 / 0, ETH 4 / 0 | #1 and #2 completed | BTC $220, ETH 3 × $40 = $120 |
+| Same wallet, limit filled and stop pending | $820 / $360 | BTC 3 / 0 | #1 completed, #2 active | BTC 2 × $90 = $180 |
+| Same wallet, both buys filled | $460 / $0 | BTC 6 / 0 | #1 and #2 completed | BTC $180, BTC 3 × $120 = $360 |
+| Single-unit buy at $100 | $900 / $0 | BTC 1 / 0 | #1 completed | BTC 1 × $100 = $100 |
+| Single-unit sell at $100 | $1,100 / $0 | BTC 4 / 0 | #1 completed | BTC 1 × $100 = $100 |
+
+**Failed regression: a stop-buy price gap can overdraw the wallet.** With $200 cash and no BTC, the REST handler accepts a buy for 2 BTC at a $100 stop, leaving $200 cash and $200 locked. A $125 tick completes the order for $250, leaves **−$50 cash** and **$0 locked**, credits **2 BTC / 0 locked tokens**, and records **one trade for 2 BTC at $125 per unit, $250 total**. The expected invariant is a cash balance of at least $0. The check leaves the choice of rejection, cancellation, or other handling to application policy.
+
+The same reproduction on the original baseline commit also left cash at −$50, with $100 still locked. Placement checks the reservation at the stop price. Settlement debits the higher tick price without rechecking cash. The reservation fix releases the full $200 as intended, while the overdraft persists.
+
+The correctness gate failed, so the performance suite was held. The tables above this section are historical measurements from November 29. The updated commit has no measured throughput, percentage differences, or component profile. The earlier ext4 result still identifies commit time as the dominant measured cost on the earlier commit.
+
+Run `python -m benchmarks.check_settlement` to reproduce. It prints exact expected and actual SQLite values and exits with status 1 on the failing invariant. The full captured output is in [settlement-regression-results.json](settlement-regression-results.json).
