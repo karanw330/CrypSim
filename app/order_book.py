@@ -6,6 +6,7 @@ import sqlite3
 from math import isfinite
 from time import monotonic
 from app.manager import manager
+from app.audit import audit_order
 from app.money import order_total_cents
 from app.db_init import get_db_connection
 from app.routes.PydanticModels import OrderData
@@ -15,6 +16,21 @@ from app.routes.PydanticModels import OrderData
 # =========================
 
 async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub):
+    try:
+        status = await _execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub)
+    except Exception as exc:
+        audit_order("execute", "failure", user_id, order_id, type(exc).__name__)
+        raise
+    if status == "completed":
+        audit_order("execute", "success", user_id, order_id)
+    elif status == "cancelled":
+        audit_order("execute", "failure", user_id, order_id, "insufficient_funds_at_execution")
+    else:
+        audit_order("execute", "failure", user_id, order_id, "inactive_order")
+    return status
+
+
+async def _execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub):
     fill_cents = order_total_cents(quantity, entry)
     price = fill_cents / 100
     with closing(get_db_connection()) as conn:

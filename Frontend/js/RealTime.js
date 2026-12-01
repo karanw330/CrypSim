@@ -472,6 +472,8 @@ async function syncDashboard() {
             const holdingsList = document.getElementById('dashboard_holdings_list');
 
             let totalHoldingsValue = 0;
+            let dayPnL = 0;
+            let allHoldingPricesKnown = true;
             if (holdingsList) {
                 holdingsList.innerHTML = '';
             }
@@ -490,7 +492,11 @@ async function syncDashboard() {
                 // const priceInfo = Object.values(profile).find(p => p.live_symbol === symbol || p.curr_price_var === symbol);
 
                 // const currentPrice = priceInfo ? (priceInfo.price || 0) : 0;
-                const currentPrice = profile[symbol].price || 0;
+                const priceInfo = profile[symbol];
+                const currentPrice = priceInfo?.price || 0;
+                if (totalUnits > 0 && !(currentPrice > 0)) allHoldingPricesKnown = false;
+                const openPrice = priceInfo?.entire?.openprice;
+                if (currentPrice > 0 && openPrice > 0) dayPnL += totalUnits * (currentPrice - openPrice);
                 const val = totalUnits * currentPrice;
                 totalHoldingsValue += val;
 
@@ -501,7 +507,7 @@ async function syncDashboard() {
                     let totalQty = 0;
                     symbolTrades.forEach(t => {
                         if (t.side === 'Buy') {
-                            totalCost += (t.quantity * t.price);
+                            totalCost += t.price;
                             totalQty += t.quantity;
                         }
                     });
@@ -533,10 +539,12 @@ async function syncDashboard() {
             });
 
             // Update Total Stats
-            const totalEquity = userBalance + lockedUsd + totalHoldingsValue;
-            const initialBalance = 100000;
+            if (!userRes?.ok || !allHoldingPricesKnown) return;
+            const totalEquity = userBalance + totalHoldingsValue;
+            const initialBalance = userBalance + allTrades.reduce((sum, trade) =>
+                sum + (trade.side === "Buy" ? trade.price : trade.side === "Sell" ? -trade.price : 0), 0);
             const totalProfit = totalEquity - initialBalance;
-            const profitPerc = (totalProfit / initialBalance) * 100;
+            const profitPerc = initialBalance > 0 ? (totalProfit / initialBalance) * 100 : 0;
 
             if (document.getElementById('dashboard_total_value')) {
                 document.getElementById('dashboard_total_value').textContent = `$${totalEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -558,8 +566,8 @@ async function syncDashboard() {
                 document.getElementById('total_equity').textContent = `$${totalEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             }
             if (document.getElementById('day_pnl')) {
-                document.getElementById('day_pnl').textContent = `${totalProfit >= 0 ? '+' : '-'}$${Math.abs(totalProfit).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                document.getElementById('day_pnl').style.color = totalProfit >= 0 ? '#00ff88' : '#ff4757';
+                document.getElementById('day_pnl').textContent = `${dayPnL >= 0 ? '+' : '-'}${Math.abs(dayPnL).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                document.getElementById('day_pnl').style.color = dayPnL >= 0 ? '#00ff88' : '#ff4757';
             }
         }
     } catch (e) {

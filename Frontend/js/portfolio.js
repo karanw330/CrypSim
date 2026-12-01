@@ -52,7 +52,7 @@ window.portfolioData = {
     prices: {},
     chart: null,
     totalHoldingsValue: 0,
-    startingCapital: 100000,
+    startingCapital: null,
     initialPriceLoadComplete: false
 };
 
@@ -81,8 +81,9 @@ function updateMovers() {
         .filter(m => m.price > 0)
         .sort((a, b) => b.perc - a.perc);
 
-    const winners = validMovers.filter(m => m.perc >= 0);
+    const winners = validMovers.filter(m => m.perc > 0);
     const losers = validMovers.filter(m => m.perc < 0).reverse();
+    if (!validMovers.length) return;
 
     const renderMover = (m) => `
         <div class="stock-item">
@@ -317,7 +318,8 @@ function renderHoldings() {
 
 function updateStats() {
     const totalValue = window.portfolioData.balance + (window.portfolioData.totalHoldingsValue || 0);
-    const initialBalance = window.portfolioData.startingCapital || 100000;
+    const initialBalance = window.portfolioData.startingCapital;
+    if (initialBalance === null) return;
     const totalProfit = totalValue - initialBalance;
     const totalProfitPerc = initialBalance > 0 ? (totalProfit / initialBalance) * 100 : 0;
     const buyingPower = window.portfolioData.balance - window.portfolioData.locked_usd;
@@ -386,6 +388,7 @@ function initWebSockets() {
             const data = JSON.parse(event.data);
             if (data.type === "send_stock_data") {
                 window.portfolioData.prices[data.symbol] = data;
+                updateMovers();
 
                 if (!window.portfolioData.initialPriceLoadComplete) {
                     const requiredSymbols = Object.keys(window.profile);
@@ -402,7 +405,6 @@ function initWebSockets() {
                 if (window.portfolioData.initialPriceLoadComplete && (!window._last_ui_update || Date.now() - window._last_ui_update > 2000)) {
                     renderHoldings();
                     updateStats();
-                    updateMovers();
                     window._last_ui_update = Date.now();
                 }
             }
