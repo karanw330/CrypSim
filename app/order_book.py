@@ -3,6 +3,8 @@ from contextlib import closing
 from heapq import heappush, heappop
 import json
 import sqlite3
+from math import isfinite
+from time import monotonic
 from app.manager import manager
 from app.money import order_total_cents
 from app.db_init import get_db_connection
@@ -273,7 +275,22 @@ async def is_order_active(order_id):
     conn.close()
     return status and status['status'] == 'active'
 
+# Latest trusted quote per symbol; never fall back to a client-supplied price.
+MARKET_QUOTE_MAX_AGE_SECONDS = 30
+market_quotes = {}
+
+
+def get_market_price(symbol):
+    quote = market_quotes.get(symbol)
+    if quote is None or monotonic() - quote[1] > MARKET_QUOTE_MAX_AGE_SECONDS:
+        return None
+    return quote[0]
+
+
 async def price_tick(security: str, last_price: float):
+    if not isfinite(last_price) or last_price <= 0:
+        return
+    market_quotes[security] = (last_price, monotonic())
     await match_limit(limit_buy_heaps[security], limit_sell_heaps[security], security, last_price)
     await match_stop(stop_buy_heaps[security], stop_sell_heaps[security], security, last_price)
 
