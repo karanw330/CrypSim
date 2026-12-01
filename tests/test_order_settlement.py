@@ -31,6 +31,7 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             heap = getattr(order_book, heap_name)
             heap.clear()
             self.addCleanup(heap.clear)
+        self.enterContext(patch.object(order_book, "market_quotes", {}))
         db_init.init_db()
 
         self.notifications = []
@@ -255,13 +256,30 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
     async def test_market_buy_uses_cents_and_preserves_pending_cash(self):
         self.seed(0.30)
         pending = await self.place("limit", "Buy", 1, 0.10, ETH)
-        market = await self.place("market", "Buy", 1, 0.20)
+        await self.tick(BTC, 0.20)
+        market = await self.place("market", "Buy", 1, 0.01)
         self.assertEqual(self.snapshot()[:3], (
             (0.10, 0.10), [(BTC, 1, 0)],
             [(pending, "active", 1, 0.10), (market, "completed", 1, 0.20)],
         ))
         await self.tick(ETH, 0.10)
         self.assertEqual(self.snapshot()[0], (0, 0))
+
+    async def test_market_order_without_fresh_quote_is_rejected(self):
+        self.seed(100)
+        data = OrderData(order="Buy", order_id=None, entry_price=1,
+                         order_type="market", order_quantity=1, order_price=1,
+                         limit_value=0, stop_value=0, status="active",
+                         symbol=BTC, date="", time="")
+        before = self.snapshot()
+        result = await place_order(data, User(username=USERNAME))
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(self.snapshot(), before)
+        await self.tick(BTC, 10)
+        with patch.object(order_book, "monotonic", return_value=order_book.monotonic() + 31):
+            result = await place_order(data, User(username=USERNAME))
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(self.snapshot(), before)
 
     # Additional tests
 

@@ -21,7 +21,10 @@ async def order(data: OrderData, current_user: User = Depends(get_current_user))
     user_id = current_user.username
     market = data.order_type == "market"
     if market:
-        virtual_price = data.entry_price
+        virtual_price = get_market_price(data.symbol)
+        if virtual_price is None:
+            return {"status": "error", "reason": "Market price unavailable; retry when live quotes resume"}
+        data.entry_price = virtual_price
     elif data.order_type == "stop-loss":
         virtual_price = data.stop_value
     else:
