@@ -327,6 +327,31 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         await self.tick(BTC, 40)
         self.assertEqual(self.snapshot()[0], (20, 0))
 
+    async def test_order_audit_captures_cancellation_success_and_failure(self):
+        self.seed(100)
+        order_id = await self.place("limit", "Buy", 1, 50)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            await delorder(Del(order_id=order_id), User(username=USERNAME))
+            await delorder(Del(order_id=order_id), User(username=USERNAME))
+        events = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([e["outcome"] for e in events], ["success", "failure"])
+        for event in events:
+            self.assertEqual(event["action"], "cancel")
+            self.assertEqual(event["user_id"], USERNAME)
+            self.assertEqual(event["order_id"], order_id)
+            self.assertTrue(event["timestamp"])
+        self.assertTrue(events[1]["reason"])
+
+    async def test_recovery_skips_legacy_invalid_quantity(self):
+        self.seed(100)
+        order_id = await self.place("limit", "Buy", 1, 50)
+        order_book.limit_buy_heaps.clear()
+        with closing(db_init.get_db_connection()) as conn, conn:
+            conn.execute("UPDATE orders SET quantity = -1 WHERE order_id = ?", (order_id,))
+        order_book.recover_active_orders()
+        self.assertFalse(order_book.limit_buy_heaps[BTC])
+
     # Additional tests
 
     async def test_trade_write_failure_rolls_back_and_recovery_settles_once(self):

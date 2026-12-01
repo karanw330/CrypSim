@@ -2,13 +2,43 @@ from contextlib import closing
 import json
 from app.manager import manager
 from app.money import order_total_cents
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
+from app.audit import audit_order
 from app.routes.PydanticModels import *
 from app.login_back.LoginFunctions import get_current_user
 from app.login_back.LoginPydanticModels import User
 from app.order_book import *
 
-router = APIRouter()
+class OrderAuditRoute(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+        action = {"POST": "create", "DELETE": "cancel", "PATCH": "modify"}
+
+        async def audited(request: Request):
+            try:
+                return await handler(request)
+            except RequestValidationError:
+                audit_order(action.get(request.method, "order"), "failure",
+                            user_id=getattr(request.state, "order_user_id", None),
+                            reason="request_validation_failed")
+                raise
+            except HTTPException as exc:
+                audit_order(action.get(request.method, "order"), "failure",
+                            user_id=getattr(request.state, "order_user_id", None),
+                            reason=f"http_{exc.status_code}")
+                raise
+
+        return audited
+
+
+router = APIRouter(route_class=OrderAuditRoute)
+
+
+async def order_user(request: Request, current_user: User = Depends(get_current_user)):
+    request.state.order_user_id = current_user.username
+    return current_user
 
 funcDict = {
     "limit": add_limit_order,
@@ -84,17 +114,18 @@ async def publish_order(data, order_id, user_id):
         except Exception as exc:
             # The committed order is authoritative. Notification failure must not
             # report a failed database transaction or invite a duplicate retry.
-            print(f"Order {order_id} publication failed: {type(exc).__name__}")
+            audit_order("publish", "failure", user_id, order_id, type(exc).__name__)
 
 
 @router.post("/order")
-async def order(data: OrderData, current_user: User = Depends(get_current_user)):
+async def order(data: OrderData, current_user: User = Depends(order_user)):
     from app.db_init import get_db_connection
     user_id = current_user.username
     market = data.order_type == "market"
     if market:
         virtual_price = get_market_price(data.symbol)
         if virtual_price is None:
+            audit_order("create", "failure", user_id, reason="market_price_unavailable")
             return {"status": "error", "reason": "Market price unavailable; retry when live quotes resume"}
         data.entry_price = virtual_price
     elif data.order_type == "stop-loss":
@@ -108,12 +139,16 @@ async def order(data: OrderData, current_user: User = Depends(get_current_user))
             cursor = conn.cursor()
             order_id = persist_order(cursor, data, user_id, market, virtual_price, total_cents)
 
+        audit_order("create", "success", user_id, order_id)
+        if market:
+            audit_order("execute", "success", user_id, order_id)
         await publish_order(data, order_id, user_id)
         return {"status": "ok", "order_id": order_id}
     except OrderRejected as e:
+        audit_order("create", "failure", user_id, reason=str(e))
         return {"status": "error", "reason": str(e)}
     except Exception as e:
-        print("Error:", e)
+        audit_order("create", "failure", user_id, reason=type(e).__name__)
         return {"status":"error", "detail": str(e)}
 
 def cancel_active_order(cursor, order_id, username):
@@ -148,22 +183,25 @@ def cancel_active_order(cursor, order_id, username):
 
 
 @router.delete("/delorder")
-async def delorder(data: Del, current_user: User = Depends(get_current_user)):
+async def delorder(data: Del, current_user: User = Depends(order_user)):
     from app.db_init import get_db_connection
 
     try:
         with closing(get_db_connection()) as conn, conn:
             cancelled = cancel_active_order(conn.cursor(), data.order_id, current_user.username)
         if cancelled is None:
+            audit_order("cancel", "failure", current_user.username, data.order_id,
+                        "not_found_unauthorized_or_inactive")
             return {"status": "error", "reason": "Order not found, unauthorized, or inactive"}
+        audit_order("cancel", "success", current_user.username, data.order_id)
         return {"status": "ok", "order_id": data.order_id}
     except Exception as e:
-        print("Error:", e)
+        audit_order("cancel", "failure", current_user.username, data.order_id, type(e).__name__)
         return {"status": "error", "detail": str(e)}
 
 
 @router.patch("/updateorder")
-async def updateorder(data: OrderUpdate, current_user: User = Depends(get_current_user)):
+async def updateorder(data: OrderUpdate, current_user: User = Depends(order_user)):
     from app.db_init import get_db_connection
     from math import isfinite
 
@@ -191,10 +229,12 @@ async def updateorder(data: OrderUpdate, current_user: User = Depends(get_curren
             new_id = persist_order(cursor, new_data, username, False, trigger, total_cents)
 
         # The old heap entry is now inactive; enqueue the replacement only after commit.
+        audit_order("modify", "success", username, data.order_id, replacement_order_id=new_id)
         await publish_order(new_data, new_id, username)
         return {"status": "ok", "order_id": new_id}
     except OrderRejected as e:
+        audit_order("modify", "failure", username, data.order_id, str(e))
         return {"status": "error", "reason": str(e)}
     except Exception as e:
-        print("Update Error:", e)
+        audit_order("modify", "failure", username, data.order_id, type(e).__name__)
         return {"status": "error", "detail": str(e)}

@@ -52,7 +52,7 @@ window.portfolioData = {
     prices: {},
     chart: null,
     totalHoldingsValue: 0,
-    startingCapital: 100000,
+    startingCapital: null,
     initialPriceLoadComplete: false
 };
 
@@ -81,8 +81,9 @@ function updateMovers() {
         .filter(m => m.price > 0)
         .sort((a, b) => b.perc - a.perc);
 
-    const winners = validMovers.filter(m => m.perc >= 0);
+    const winners = validMovers.filter(m => m.perc > 0);
     const losers = validMovers.filter(m => m.perc < 0).reverse();
+    if (!validMovers.length) return;
 
     const renderMover = (m) => `
         <div class="stock-item">
@@ -173,7 +174,7 @@ function updateChart(holdings) {
         const symbolKey = Object.keys(window.profile).find(k => k.includes(h.item_id));
         const p = window.portfolioData.prices[symbolKey];
         const price = p ? p.last_price : 0;
-        const val = h.amount * price;
+        const val = (h.amount + (h.locked_tokens || 0)) * price;
         totalVal += val;
         return { label: h.item_id, value: val, color: window.profile[symbolKey]?.color || '#888' };
     }).filter(d => d.value > 0);
@@ -245,7 +246,7 @@ function renderHoldings() {
 
     window.portfolioData.holdings.forEach(item => {
         const symbol = item.item_id;
-        const amount = item.amount;
+        const amount = item.amount + (item.locked_tokens || 0);
         if (amount <= 0) return;
 
         const priceKey = Object.keys(window.profile).find(k => k.includes(symbol)) || symbol;
@@ -307,7 +308,7 @@ function renderHoldings() {
         `);
     });
 
-    if (window.portfolioData.holdings.filter(h => h.amount > 0).length === 0) {
+    if (window.portfolioData.holdings.filter(h => h.amount + (h.locked_tokens || 0) > 0).length === 0) {
         list.innerHTML = '<div class="stock-item"><div class="stock-info"><p>No holdings found</p></div></div>';
     }
 
@@ -317,7 +318,8 @@ function renderHoldings() {
 
 function updateStats() {
     const totalValue = window.portfolioData.balance + (window.portfolioData.totalHoldingsValue || 0);
-    const initialBalance = window.portfolioData.startingCapital || 100000;
+    const initialBalance = window.portfolioData.startingCapital;
+    if (initialBalance === null) return;
     const totalProfit = totalValue - initialBalance;
     const totalProfitPerc = initialBalance > 0 ? (totalProfit / initialBalance) * 100 : 0;
     const buyingPower = window.portfolioData.balance - window.portfolioData.locked_usd;
@@ -331,14 +333,15 @@ function updateStats() {
     // Calculate Today's P&L based on holdings and their daily percentage change
     let todayPnL = 0;
     window.portfolioData.holdings.forEach(item => {
-        if (item.amount <= 0) return;
+        const amount = item.amount + (item.locked_tokens || 0);
+        if (amount <= 0) return;
         const symbolKey = Object.keys(window.profile).find(k => k.includes(item.item_id));
         const priceData = window.portfolioData.prices[symbolKey];
         if (priceData) {
             const currentPrice = priceData.last_price;
             // Fallback: use daily % change to derive open price
             const openPrice = priceData.openprice || (priceData.perc_change !== 0 ? currentPrice / (1 + priceData.perc_change / 100) : currentPrice);
-            todayPnL += (item.amount * (currentPrice - openPrice));
+            todayPnL += (amount * (currentPrice - openPrice));
         }
     });
 
@@ -386,6 +389,7 @@ function initWebSockets() {
             const data = JSON.parse(event.data);
             if (data.type === "send_stock_data") {
                 window.portfolioData.prices[data.symbol] = data;
+                updateMovers();
 
                 if (!window.portfolioData.initialPriceLoadComplete) {
                     const requiredSymbols = Object.keys(window.profile);
@@ -402,7 +406,6 @@ function initWebSockets() {
                 if (window.portfolioData.initialPriceLoadComplete && (!window._last_ui_update || Date.now() - window._last_ui_update > 2000)) {
                     renderHoldings();
                     updateStats();
-                    updateMovers();
                     window._last_ui_update = Date.now();
                 }
             }

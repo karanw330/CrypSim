@@ -42,17 +42,17 @@
         <!-- Top Row - Stats Boxes -->
         <div class="stats-row">
             <div class="card stats-box">
-                <div class="stats-value" id="dashboard_total_value">$0.00</div>
+                <div class="stats-value" id="dashboard_total_value">—</div>
                 <div class="stats-label">Total Value</div>
-                <div class="stats-change positive" id="dashboard_total_perc_change">+0.0%</div>
+                <div class="stats-change positive" id="dashboard_total_perc_change">—</div>
             </div>
             <div class="card stats-box">
-                <div class="stats-value positive" id="dashboard_total_profit">+$0.00</div>
+                <div class="stats-value positive" id="dashboard_total_profit">—</div>
                 <div class="stats-label">Total Profit</div>
-                <div class="stats-change positive" id="dashboard_today_profit">+$0.00 today</div>
+                <div class="stats-change positive" id="dashboard_today_profit">—</div>
             </div>
             <div class="card stats-box">
-                <div class="stats-value" id="dashboard_cash_balance">$0.00</div>
+                <div class="stats-value" id="dashboard_cash_balance">—</div>
                 <div class="stats-label">Cash Balance</div>
                 <div class="stats-change" id="dashboard_buying_power">Buying Power</div>
             </div>
@@ -70,7 +70,7 @@
                 <h3 class="section-title">Performance</h3>
                 <div class="performance-item">
                     <span class="performance-label">Today</span>
-                    <span class="performance-value positive">+2.3%</span>
+                    <span class="performance-value">—</span>
                 </div>
                 <div class="performance-item">
                     <span class="performance-label">This Week</span>
@@ -113,153 +113,10 @@
                 </div>
 
                 <div id="winners" class="tab-content active">
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #10b981;">NVDA</div>
-                            <div class="stock-details">
-                                <h4>NVIDIA Corp.</h4>
-                                <p>$892.45</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change positive">+8.7%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #4ade80;">AMD</div>
-                            <div class="stock-details">
-                                <h4>Advanced Micro</h4>
-                                <p>$156.78</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change positive">+6.4%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #06b6d4;">SHOP</div>
-                            <div class="stock-details">
-                                <h4>Shopify Inc.</h4>
-                                <p>$67.89</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change positive">+5.9%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #8b5cf6;">ROKU</div>
-                            <div class="stock-details">
-                                <h4>Roku Inc.</h4>
-                                <p>$48.23</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change positive">+5.3%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #f59e0b;">SQ</div>
-                            <div class="stock-details">
-                                <h4>Block Inc.</h4>
-                                <p>$78.45</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change positive">+4.8%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #3b82f6;">PYPL</div>
-                            <div class="stock-details">
-                                <h4>PayPal Holdings</h4>
-                                <p>$89.67</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change positive">+4.2%</div>
-                        </div>
-                    </div>
+                    <p style="padding: 20px; color: #888;">Waiting for live market data...</p>
                 </div>
-
                 <div id="losers" class="tab-content">
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #ef4444;">SNAP</div>
-                            <div class="stock-details">
-                                <h4>Snap Inc.</h4>
-                                <p>$12.34</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change negative">-12.8%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #dc2626;">UBER</div>
-                            <div class="stock-details">
-                                <h4>Uber Technologies</h4>
-                                <p>$45.67</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change negative">-8.9%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #b91c1c;">RIVN</div>
-                            <div class="stock-details">
-                                <h4>Rivian Automotive</h4>
-                                <p>$23.12</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change negative">-7.3%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #991b1b;">ABNB</div>
-                            <div class="stock-details">
-                                <h4>Airbnb Inc.</h4>
-                                <p>$134.56</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change negative">-6.7%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #7f1d1d;">DOCU</div>
-                            <div class="stock-details">
-                                <h4>DocuSign Inc.</h4>
-                                <p>$56.78</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change negative">-5.4%</div>
-                        </div>
-                    </div>
-                    <div class="stock-item">
-                        <div class="stock-info">
-                            <div class="stock-icon" style="background: #7c2d12;">ZOOM</div>
-                            <div class="stock-details">
-                                <h4>Zoom Video</h4>
-                                <p>$89.23</p>
-                            </div>
-                        </div>
-                        <div class="stock-price">
-                            <div class="change negative">-4.9%</div>
-                        </div>
-                    </div>
+                    <p style="padding: 20px; color: #888;">Waiting for live market data...</p>
                 </div>
             </div>
         </div>
