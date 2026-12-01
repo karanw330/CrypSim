@@ -241,18 +241,31 @@ def cancel_active_order(cursor, order_id, username):
 async def delorder(data: Del, current_user: User = Depends(get_current_user)):
     from app.db_init import get_db_connection
 
+    conn = None
     try:
-        with closing(get_db_connection()) as conn, conn:
-            cancelled = cancel_active_order(conn.cursor(), data.order_id, current_user.username)
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        cancelled = cancel_active_order(cursor, data.order_id, current_user.username)
+
         if cancelled is None:
-            audit_order("cancel", "failure", current_user.username, data.order_id,
-                        "not_found_unauthorized_or_inactive")
+            conn.rollback()
+            print(f"{datetime.now(timezone.utc).isoformat()} cancel failed user={current_user.username} order_id={data.order_id} reason=not_found_unauthorized_or_inactive")
             return {"status": "error", "reason": "Order not found, unauthorized, or inactive"}
-        audit_order("cancel", "success", current_user.username, data.order_id)
+
+        conn.commit()
+        print(f"{datetime.now(timezone.utc).isoformat()} cancel success user={current_user.username} order_id={data.order_id}")
         return {"status": "ok", "order_id": data.order_id}
+
     except Exception as e:
-        audit_order("cancel", "failure", current_user.username, data.order_id, type(e).__name__)
+        if conn is not None:
+            conn.rollback()
+        print(f"{datetime.now(timezone.utc).isoformat()} cancel failed user={current_user.username} order_id={data.order_id} reason={type(e).__name__}")
         return {"status": "error", "detail": str(e)}
+
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 @router.patch("/updateorder")
