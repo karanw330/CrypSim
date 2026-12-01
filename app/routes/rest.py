@@ -78,8 +78,9 @@ async def publish_order(data, order_id, user_id):
     data.order_id = order_id
     data.user_id = user_id
     if data.order_type != "market":
+        publish = funcDict[data.order_type]
         try:
-            await funcDict[data.order_type](data)
+            await publish(data)
         except Exception as exc:
             # The committed order is authoritative. Notification failure must not
             # report a failed database transaction or invite a duplicate retry.
