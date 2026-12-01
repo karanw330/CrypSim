@@ -343,6 +343,15 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             self.assertTrue(event["timestamp"])
         self.assertTrue(events[1]["reason"])
 
+    async def test_recovery_skips_legacy_invalid_quantity(self):
+        self.seed(100)
+        order_id = await self.place("limit", "Buy", 1, 50)
+        order_book.limit_buy_heaps.clear()
+        with closing(db_init.get_db_connection()) as conn, conn:
+            conn.execute("UPDATE orders SET quantity = -1 WHERE order_id = ?", (order_id,))
+        order_book.recover_active_orders()
+        self.assertFalse(order_book.limit_buy_heaps[BTC])
+
     # Additional tests
 
     async def test_trade_write_failure_rolls_back_and_recovery_settles_once(self):

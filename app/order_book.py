@@ -137,6 +137,11 @@ def recover_active_orders():
 
     count = 0
     for row in rows:
+        quantity = row["quantity"]
+        if quantity is None or not isfinite(quantity) or quantity <= 0:
+            # Legacy invalid orders need manual account reconciliation, not execution.
+            audit_order("recover", "failure", row["user_id"], row["order_id"], "invalid_legacy_quantity")
+            continue
         order = OrderData(
             order=row['side'] or "Buy",
             order_id=row['order_id'],

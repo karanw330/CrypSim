@@ -174,7 +174,7 @@ function updateChart(holdings) {
         const symbolKey = Object.keys(window.profile).find(k => k.includes(h.item_id));
         const p = window.portfolioData.prices[symbolKey];
         const price = p ? p.last_price : 0;
-        const val = h.amount * price;
+        const val = (h.amount + (h.locked_tokens || 0)) * price;
         totalVal += val;
         return { label: h.item_id, value: val, color: window.profile[symbolKey]?.color || '#888' };
     }).filter(d => d.value > 0);
@@ -246,7 +246,7 @@ function renderHoldings() {
 
     window.portfolioData.holdings.forEach(item => {
         const symbol = item.item_id;
-        const amount = item.amount;
+        const amount = item.amount + (item.locked_tokens || 0);
         if (amount <= 0) return;
 
         const priceKey = Object.keys(window.profile).find(k => k.includes(symbol)) || symbol;
@@ -308,7 +308,7 @@ function renderHoldings() {
         `);
     });
 
-    if (window.portfolioData.holdings.filter(h => h.amount > 0).length === 0) {
+    if (window.portfolioData.holdings.filter(h => h.amount + (h.locked_tokens || 0) > 0).length === 0) {
         list.innerHTML = '<div class="stock-item"><div class="stock-info"><p>No holdings found</p></div></div>';
     }
 
@@ -333,14 +333,15 @@ function updateStats() {
     // Calculate Today's P&L based on holdings and their daily percentage change
     let todayPnL = 0;
     window.portfolioData.holdings.forEach(item => {
-        if (item.amount <= 0) return;
+        const amount = item.amount + (item.locked_tokens || 0);
+        if (amount <= 0) return;
         const symbolKey = Object.keys(window.profile).find(k => k.includes(item.item_id));
         const priceData = window.portfolioData.prices[symbolKey];
         if (priceData) {
             const currentPrice = priceData.last_price;
             // Fallback: use daily % change to derive open price
             const openPrice = priceData.openprice || (priceData.perc_change !== 0 ? currentPrice / (1 + priceData.perc_change / 100) : currentPrice);
-            todayPnL += (item.amount * (currentPrice - openPrice));
+            todayPnL += (amount * (currentPrice - openPrice));
         }
     });
 
