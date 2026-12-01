@@ -281,6 +281,23 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "error")
         self.assertEqual(self.snapshot(), before)
 
+    async def test_order_quantity_must_be_positive_and_finite(self):
+        from pydantic import ValidationError
+        from app.routes.PydanticModels import OrderUpdate
+        self.seed(100, ((BTC, 3),))
+        before = self.snapshot()
+        for quantity in (0, -1, float("inf"), float("-inf"), float("nan")):
+            with self.subTest(quantity=quantity):
+                with self.assertRaises(ValidationError):
+                    OrderData(order="Sell", order_id=None, entry_price=10,
+                              order_type="market", order_quantity=quantity, order_price=10,
+                              limit_value=0, stop_value=0, status="active",
+                              symbol=BTC, date="", time="")
+                with self.assertRaises(ValidationError):
+                    OrderUpdate(order_id=1, order_type="limit", order_quantity=quantity,
+                                order_price=10, limit_value=10, stop_value=0)
+        self.assertEqual(self.snapshot(), before)
+
     # Additional tests
 
     async def test_trade_write_failure_rolls_back_and_recovery_settles_once(self):
