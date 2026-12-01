@@ -2,43 +2,16 @@ from contextlib import closing
 import json
 from app.manager import manager
 from app.money import order_total_cents
-from fastapi import APIRouter, Depends, Request, HTTPException
-from fastapi.exceptions import RequestValidationError
-from fastapi.routing import APIRoute
+from fastapi import APIRouter, Depends
+from datetime import datetime, timezone
 from app.audit import audit_order
 from app.routes.PydanticModels import *
 from app.login_back.LoginFunctions import get_current_user
 from app.login_back.LoginPydanticModels import User
 from app.order_book import *
 
-class OrderAuditRoute(APIRoute):
-    def get_route_handler(self):
-        handler = super().get_route_handler()
-        action = {"POST": "create", "DELETE": "cancel", "PATCH": "modify"}
+router = APIRouter()
 
-        async def audited(request: Request):
-            try:
-                return await handler(request)
-            except RequestValidationError:
-                audit_order(action.get(request.method, "order"), "failure",
-                            user_id=getattr(request.state, "order_user_id", None),
-                            reason="request_validation_failed")
-                raise
-            except HTTPException as exc:
-                audit_order(action.get(request.method, "order"), "failure",
-                            user_id=getattr(request.state, "order_user_id", None),
-                            reason=f"http_{exc.status_code}")
-                raise
-
-        return audited
-
-
-router = APIRouter(route_class=OrderAuditRoute)
-
-
-async def order_user(request: Request, current_user: User = Depends(get_current_user)):
-    request.state.order_user_id = current_user.username
-    return current_user
 
 funcDict = {
     "limit": add_limit_order,
@@ -118,38 +91,120 @@ async def publish_order(data, order_id, user_id):
 
 
 @router.post("/order")
-async def order(data: OrderData, current_user: User = Depends(order_user)):
+async def order(data: OrderData, current_user: User = Depends(get_current_user)):
     from app.db_init import get_db_connection
+
     user_id = current_user.username
-    market = data.order_type == "market"
-    if market:
-        virtual_price = get_market_price(data.symbol)
-        if virtual_price is None:
-            audit_order("create", "failure", user_id, reason="market_price_unavailable")
-            return {"status": "error", "reason": "Market price unavailable; retry when live quotes resume"}
-        data.entry_price = virtual_price
-    elif data.order_type == "stop-loss":
-        virtual_price = data.stop_value
-    else:
-        virtual_price = data.limit_value
-
+    conn = None
     try:
-        total_cents = order_total_cents(data.order_quantity, virtual_price)
-        with closing(get_db_connection()) as conn, conn:
-            cursor = conn.cursor()
-            order_id = persist_order(cursor, data, user_id, market, virtual_price, total_cents)
-
-        audit_order("create", "success", user_id, order_id)
+        market = data.order_type == "market"
         if market:
-            audit_order("execute", "success", user_id, order_id)
-        await publish_order(data, order_id, user_id)
-        return {"status": "ok", "order_id": order_id}
-    except OrderRejected as e:
-        audit_order("create", "failure", user_id, reason=str(e))
-        return {"status": "error", "reason": str(e)}
+            virtual_price = get_market_price(data.symbol)
+            if virtual_price is None:
+                print(f"{datetime.now(timezone.utc).isoformat()} create failed user={user_id} order_id=None reason=market_price_unavailable")
+                return {"status": "error", "reason": "Market price unavailable; retry when live quotes resume"}
+            data.entry_price = virtual_price
+        elif data.order_type == "stop-loss":
+            virtual_price = data.stop_value
+        else:
+            virtual_price = data.limit_value
+
+        if not market and data.order_type not in funcDict:
+            print(f"{datetime.now(timezone.utc).isoformat()} create failed user={user_id} order_id=None reason=invalid_order_type")
+            return {"status": "error", "reason": "Invalid order type"}
+
+        total_cents = order_total_cents(data.order_quantity, virtual_price)
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        # 1. Validate balance / holdings and update reservations
+        if data.order == "Buy":
+            if market:
+                cursor.execute(
+                    """UPDATE users
+                    SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) - ?) / 100.0
+                    WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
+                        - CAST(ROUND(locked_usd * 100) AS INTEGER) >= ?""",
+                    (total_cents, user_id, total_cents),
+                )
+            else:
+                cursor.execute(
+                    """UPDATE users
+                    SET locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) + ?) / 100.0
+                    WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
+                        - CAST(ROUND(locked_usd * 100) AS INTEGER) >= ?""",
+                    (total_cents, user_id, total_cents),
+                )
+
+            if cursor.rowcount == 0:
+                conn.rollback()
+                print(f"{datetime.now(timezone.utc).isoformat()} create failed user={user_id} order_id=None reason=insufficient_funds")
+                return {"status": "error", "reason": "Insufficient funds"}
+
+            if market:
+                cursor.execute(
+                    """INSERT INTO portfolio (user_id, symbol, amount) VALUES (?, ?, ?)
+                    ON CONFLICT(user_id, symbol) DO UPDATE SET amount = portfolio.amount + excluded.amount""",
+                    (user_id, data.symbol, data.order_quantity),
+                )
+
+        elif data.order == "Sell":
+            cursor.execute(
+                """UPDATE portfolio SET amount = amount - ?, locked_tokens = locked_tokens + ?
+                WHERE user_id = ? AND symbol = ? AND amount >= ?""",
+                (data.order_quantity, 0 if market else data.order_quantity,
+                 user_id, data.symbol, data.order_quantity),
+            )
+            if cursor.rowcount == 0:
+                conn.rollback()
+                print(f"{datetime.now(timezone.utc).isoformat()} create failed user={user_id} order_id=None reason=insufficient_assets")
+                return {"status": "error", "reason": "Insufficient assets"}
+
+            if market:
+                cursor.execute(
+                    """UPDATE users
+                    SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) + ?) / 100.0
+                    WHERE username = ?""",
+                    (total_cents, user_id),
+                )
+
+        # 2. Insert order into DB
+        data.order_price = total_cents / 100
+        cursor.execute(
+            """INSERT INTO orders
+            (user_id, symbol, order_type, side, quantity, price, limit_value, stop_value, status, timestamp, entry)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?)""",
+            (user_id, data.symbol, data.order_type, data.order, data.order_quantity, data.order_price,
+             data.limit_value or 0, data.stop_value or 0, "completed" if market else "active", virtual_price),
+        )
+        order_id = cursor.lastrowid
+        conn.commit()
+
     except Exception as e:
-        audit_order("create", "failure", user_id, reason=type(e).__name__)
-        return {"status":"error", "detail": str(e)}
+        if conn is not None:
+            conn.rollback()
+        print(f"{datetime.now(timezone.utc).isoformat()} create failed user={user_id} order_id=None reason={type(e).__name__}")
+        return {"status": "error", "detail": str(e)}
+    finally:
+        if conn is not None:
+            conn.close()
+
+    print(f"{datetime.now(timezone.utc).isoformat()} create success user={user_id} order_id={order_id} type={data.order_type} side={data.order} symbol={data.symbol} quantity={data.order_quantity}")
+
+    # 3. Pass committed order to matching engine
+    data.order_id = order_id
+    data.user_id = user_id
+    if market:
+        print(f"{datetime.now(timezone.utc).isoformat()} execute success user={user_id} order_id={order_id}")
+    else:
+        try:
+            await funcDict[data.order_type](data)
+        except Exception as e:
+            # The order is already committed; don't report a failed placement.
+            print(f"{datetime.now(timezone.utc).isoformat()} publish failed user={user_id} order_id={order_id} reason={type(e).__name__}")
+
+    return {"status": "ok", "order_id": order_id}
+
 
 def cancel_active_order(cursor, order_id, username):
     order = cursor.execute(
@@ -183,7 +238,7 @@ def cancel_active_order(cursor, order_id, username):
 
 
 @router.delete("/delorder")
-async def delorder(data: Del, current_user: User = Depends(order_user)):
+async def delorder(data: Del, current_user: User = Depends(get_current_user)):
     from app.db_init import get_db_connection
 
     try:
@@ -201,7 +256,7 @@ async def delorder(data: Del, current_user: User = Depends(order_user)):
 
 
 @router.patch("/updateorder")
-async def updateorder(data: OrderUpdate, current_user: User = Depends(order_user)):
+async def updateorder(data: OrderUpdate, current_user: User = Depends(get_current_user)):
     from app.db_init import get_db_connection
     from math import isfinite
 
