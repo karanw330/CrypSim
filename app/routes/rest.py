@@ -1,10 +1,8 @@
-from contextlib import closing
 import json
 from app.manager import manager
 from app.money import order_total_cents
 from fastapi import APIRouter, Depends
 from datetime import datetime, timezone
-from app.audit import audit_order
 from app.routes.PydanticModels import *
 from app.login_back.LoginFunctions import get_current_user
 from app.login_back.LoginPydanticModels import User
@@ -18,76 +16,6 @@ funcDict = {
     "stop-loss": add_stop_loss_order,
     "stop-limit": stop_limit,
 }
-class OrderRejected(Exception):
-    pass
-
-
-def persist_order(cursor, data, user_id, market, virtual_price, total_cents):
-    if data.order == "Buy":
-        if market:
-            cursor.execute(
-                """UPDATE users
-                SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) - ?) / 100.0
-                WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
-                    - CAST(ROUND(locked_usd * 100) AS INTEGER) >= ?""",
-                (total_cents, user_id, total_cents),
-            )
-        else:
-            cursor.execute(
-                """UPDATE users
-                SET locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) + ?) / 100.0
-                WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
-                    - CAST(ROUND(locked_usd * 100) AS INTEGER) >= ?""",
-                (total_cents, user_id, total_cents),
-            )
-        if cursor.rowcount == 0:
-            raise OrderRejected("Insufficient funds")
-        if market:
-            cursor.execute(
-                """INSERT INTO portfolio (user_id, symbol, amount) VALUES (?, ?, ?)
-                ON CONFLICT(user_id, symbol) DO UPDATE SET amount = portfolio.amount + excluded.amount""",
-                (user_id, data.symbol, data.order_quantity),
-            )
-    elif data.order == "Sell":
-        cursor.execute(
-            """UPDATE portfolio SET amount = amount - ?, locked_tokens = locked_tokens + ?
-            WHERE user_id = ? AND symbol = ? AND amount >= ?""",
-            (data.order_quantity, 0 if market else data.order_quantity,
-             user_id, data.symbol, data.order_quantity),
-        )
-        if cursor.rowcount == 0:
-            raise OrderRejected("Insufficient assets")
-        if market:
-            cursor.execute(
-                """UPDATE users
-                SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) + ?) / 100.0
-                WHERE username = ?""",
-                (total_cents, user_id),
-            )
-
-    data.order_price = total_cents / 100
-    cursor.execute(
-        """INSERT INTO orders
-        (user_id, symbol, order_type, side, quantity, price, limit_value, stop_value, status, timestamp, entry)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?)""",
-        (user_id, data.symbol, data.order_type, data.order, data.order_quantity, data.order_price,
-         data.limit_value or 0, data.stop_value or 0, "completed" if market else "active", virtual_price),
-    )
-    order_id = cursor.lastrowid
-    return order_id
-
-
-async def publish_order(data, order_id, user_id):
-    data.order_id = order_id
-    data.user_id = user_id
-    if data.order_type != "market":
-        publish = funcDict[data.order_type]
-        try:
-            await publish(data)
-        except Exception as exc:
-            # The committed order is authoritative. Notification failure must not
-            # report a failed database transaction or invite a duplicate retry.
-            audit_order("publish", "failure", user_id, order_id, type(exc).__name__)
 
 
 @router.post("/order")
@@ -274,35 +202,105 @@ async def updateorder(data: OrderUpdate, current_user: User = Depends(get_curren
     from math import isfinite
 
     username = current_user.username
+    conn = None
     try:
-        with closing(get_db_connection()) as conn, conn:
-            # Acquire the write lock before reading the original order.
-            conn.execute("BEGIN IMMEDIATE")
-            cursor = conn.cursor()
-            old = cancel_active_order(cursor, data.order_id, username)
-            if old is None:
-                raise OrderRejected("Order not found or inactive")
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        # Keep cancellation and replacement in the same transaction.
+        cursor.execute("BEGIN IMMEDIATE")
 
-            new_data = OrderData(
-                symbol=old["symbol"], order=old["side"], order_type=old["order_type"],
-                order_quantity=data.order_quantity, order_price=data.order_price,
-                limit_value=data.limit_value, stop_value=data.stop_value,
-                status="active", date="", time="", user_id=username,
-                order_id=None, entry_price=old["entry"],
+        # 1. Cancel the old order and release its reservation
+        old = cancel_active_order(cursor, data.order_id, username)
+        if old is None:
+            conn.rollback()
+            print(f"{datetime.now(timezone.utc).isoformat()} modify failed user={username} order_id={data.order_id} reason=not_found_or_inactive")
+            return {"status": "error", "reason": "Order not found or inactive"}
+
+        # 2. Prepare and validate the replacement order
+        new_data = OrderData(
+            symbol=old["symbol"],
+            order=old["side"],
+            order_type=old["order_type"],
+            order_quantity=data.order_quantity,
+            order_price=data.order_price,
+            limit_value=data.limit_value,
+            stop_value=data.stop_value,
+            status="active",
+            date="", time="",
+            user_id=username,
+            order_id=None,
+            entry_price=old["entry"],
+        )
+
+        if new_data.order_type not in funcDict:
+            conn.rollback()
+            print(f"{datetime.now(timezone.utc).isoformat()} modify failed user={username} order_id={data.order_id} reason=invalid_order_type")
+            return {"status": "error", "reason": "Invalid order type"}
+
+        trigger = new_data.stop_value if new_data.order_type == "stop-loss" else new_data.limit_value
+        if trigger is None or not isfinite(trigger) or trigger <= 0:
+            conn.rollback()
+            print(f"{datetime.now(timezone.utc).isoformat()} modify failed user={username} order_id={data.order_id} reason=invalid_trigger_price")
+            return {"status": "error", "reason": "Invalid order trigger price"}
+
+        total_cents = order_total_cents(new_data.order_quantity, trigger)
+
+        # 3. Reserve funds or tokens for the replacement
+        if new_data.order == "Buy":
+            cursor.execute(
+                """UPDATE users
+                SET locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) + ?) / 100.0
+                WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
+                    - CAST(ROUND(locked_usd * 100) AS INTEGER) >= ?""",
+                (total_cents, username, total_cents),
             )
-            trigger = new_data.stop_value if new_data.order_type == "stop-loss" else new_data.limit_value
-            if trigger is None or not isfinite(trigger) or trigger <= 0:
-                raise OrderRejected("Invalid order trigger price")
-            total_cents = order_total_cents(new_data.order_quantity, trigger)
-            new_id = persist_order(cursor, new_data, username, False, trigger, total_cents)
+            if cursor.rowcount == 0:
+                conn.rollback()
+                print(f"{datetime.now(timezone.utc).isoformat()} modify failed user={username} order_id={data.order_id} reason=insufficient_funds")
+                return {"status": "error", "reason": "Insufficient funds"}
 
-        # The old heap entry is now inactive; enqueue the replacement only after commit.
-        audit_order("modify", "success", username, data.order_id, replacement_order_id=new_id)
-        await publish_order(new_data, new_id, username)
-        return {"status": "ok", "order_id": new_id}
-    except OrderRejected as e:
-        audit_order("modify", "failure", username, data.order_id, str(e))
-        return {"status": "error", "reason": str(e)}
+        elif new_data.order == "Sell":
+            cursor.execute(
+                """UPDATE portfolio SET amount = amount - ?, locked_tokens = locked_tokens + ?
+                WHERE user_id = ? AND symbol = ? AND amount >= ?""",
+                (new_data.order_quantity, new_data.order_quantity,
+                 username, new_data.symbol, new_data.order_quantity),
+            )
+            if cursor.rowcount == 0:
+                conn.rollback()
+                print(f"{datetime.now(timezone.utc).isoformat()} modify failed user={username} order_id={data.order_id} reason=insufficient_assets")
+                return {"status": "error", "reason": "Insufficient assets"}
+
+        # 4. Insert the replacement and commit both changes
+        new_data.order_price = total_cents / 100
+        cursor.execute(
+            """INSERT INTO orders
+            (user_id, symbol, order_type, side, quantity, price, limit_value, stop_value, status, timestamp, entry)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?)""",
+            (username, new_data.symbol, new_data.order_type, new_data.order,
+             new_data.order_quantity, new_data.order_price, new_data.limit_value or 0,
+             new_data.stop_value or 0, "active", trigger),
+        )
+        new_id = cursor.lastrowid
+        conn.commit()
+
     except Exception as e:
-        audit_order("modify", "failure", username, data.order_id, type(e).__name__)
+        if conn is not None:
+            conn.rollback()
+        print(f"{datetime.now(timezone.utc).isoformat()} modify failed user={username} order_id={data.order_id} reason={type(e).__name__}")
         return {"status": "error", "detail": str(e)}
+
+    finally:
+        if conn is not None:
+            conn.close()
+
+    # 5. Add the replacement to the matching engine after commit
+    print(f"{datetime.now(timezone.utc).isoformat()} modify success user={username} order_id={data.order_id} replacement_order_id={new_id}")
+    new_data.order_id = new_id
+    try:
+        await funcDict[new_data.order_type](new_data)
+    except Exception as e:
+        # The database transaction has already succeeded.
+        print(f"{datetime.now(timezone.utc).isoformat()} publish failed user={username} order_id={new_id} reason={type(e).__name__}")
+
+    return {"status": "ok", "order_id": new_id}
