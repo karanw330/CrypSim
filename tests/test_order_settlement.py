@@ -298,6 +298,35 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
                                 order_price=10, limit_value=10, stop_value=0)
         self.assertEqual(self.snapshot(), before)
 
+    async def test_failed_modification_preserves_original_order_and_reservation(self):
+        from app.routes.rest import updateorder
+        from app.routes.PydanticModels import OrderUpdate
+        self.seed(100)
+        old = await self.place("limit", "Buy", 1, 60)
+        before = self.snapshot()
+        result = await updateorder(OrderUpdate(order_id=old, order_type="limit",
+                                   order_quantity=2, order_price=120, limit_value=60,
+                                   stop_value=0), User(username=USERNAME))
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(self.snapshot(), before)
+        await self.tick(BTC, 60)
+        self.assertEqual(self.snapshot()[0], (40, 0))
+
+    async def test_successful_modification_replaces_order_and_reservation(self):
+        from app.routes.rest import updateorder
+        from app.routes.PydanticModels import OrderUpdate
+        self.seed(100)
+        old = await self.place("limit", "Buy", 1, 60)
+        result = await updateorder(OrderUpdate(order_id=old, order_type="limit",
+                                   order_quantity=2, order_price=80, limit_value=40,
+                                   stop_value=0), User(username=USERNAME))
+        self.assertEqual(result["status"], "ok", result)
+        new = result["order_id"]
+        self.assertEqual(self.snapshot()[:3], ((100, 80), [],
+                         [(old, "cancelled", 1, 60), (new, "active", 2, 80)]))
+        await self.tick(BTC, 40)
+        self.assertEqual(self.snapshot()[0], (20, 0))
+
     # Additional tests
 
     async def test_trade_write_failure_rolls_back_and_recovery_settles_once(self):

@@ -1108,10 +1108,10 @@ let temphtml = ``;
 let box = document.getElementById("orderConfirmModal");
 
 function update() {
-    let trx_type = document.getElementById("trxOrderType").innerText;
+    let trx_type = document.getElementById("trxOrderType").innerText.split(" (")[0].toLowerCase();
     let trx_quan = +document.getElementById("trxVolumeInput").value;
-    let trx_limval = +parseFloat(document.getElementById("trxLimitInput").value);
-    let trx_stopval = +parseFloat(document.getElementById("trxStopInput").value);
+    let trx_limval = Number(document.getElementById("trxLimitInput").value) || 0;
+    let trx_stopval = Number(document.getElementById("trxStopInput").value) || 0;
     let trx_aggregate = document.getElementById("trxAggregateSum");
     const in_box = document.getElementById("inner-modify");
     const confirmBtn = document.querySelector('.trx-execute-control');
@@ -1149,6 +1149,8 @@ function update() {
             if (result) {
                 if (result.status === "ok") {
                     showTradeNotification("Order updated successfully", 5000);
+                    const oldCard = document.getElementById(`ODID${localStorage.getItem("current_mod_id")}`);
+                    if (oldCard) oldCard.remove();
                     dismissAlterationPanel();
                     syncDashboard();
                 } else {
