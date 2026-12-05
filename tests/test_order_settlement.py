@@ -9,11 +9,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
+from pydantic import ValidationError
 
 from app import db_init, order_book
 from app.login_back.LoginPydanticModels import User
-from app.routes.PydanticModels import Del, OrderData
-from app.routes.rest import delorder
+from app.routes.PydanticModels import Del, OrderData, OrderUpdate
+from app.routes.rest import delorder, updateorder
 from app.routes.rest import order as place_order
 
 
@@ -282,8 +283,6 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.snapshot(), before)
 
     async def test_order_quantity_must_be_positive_and_finite(self):
-        from pydantic import ValidationError
-        from app.routes.PydanticModels import OrderUpdate
         self.seed(100, ((BTC, 3),))
         before = self.snapshot()
         for quantity in (0, -1, float("inf"), float("-inf"), float("nan")):
@@ -299,8 +298,6 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.snapshot(), before)
 
     async def test_failed_modification_preserves_original_order_and_reservation(self):
-        from app.routes.rest import updateorder
-        from app.routes.PydanticModels import OrderUpdate
         self.seed(100)
         old = await self.place("limit", "Buy", 1, 60)
         before = self.snapshot()
@@ -313,8 +310,6 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.snapshot()[0], (40, 0))
 
     async def test_successful_modification_replaces_order_and_reservation(self):
-        from app.routes.rest import updateorder
-        from app.routes.PydanticModels import OrderUpdate
         self.seed(100)
         old = await self.place("limit", "Buy", 1, 60)
         result = await updateorder(OrderUpdate(order_id=old, order_type="limit",

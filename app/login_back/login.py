@@ -2,8 +2,21 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from datetime import timedelta
 from typing import Annotated
-from .LoginPydanticModels import *
-from .LoginFunctions import *
+from .LoginPydanticModels import (
+    LoginRequest, PasswordResetRequest, RefreshTokenRequest, Token, User, UserCreate,
+)
+from .LoginFunctions import (
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    authenticate_google_user,
+    authenticate_user,
+    create_access_token,
+    create_refresh_token,
+    create_user,
+    get_current_active_user,
+    reset_password,
+    verify_refresh_token,
+)
+from app import db_init
 from pwdlib import PasswordHash
 from jwt.exceptions import InvalidTokenError
 
@@ -98,8 +111,7 @@ async def read_users_me(
 async def read_own_items(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ):
-    from app.db_init import get_db_connection
-    conn = get_db_connection()
+    conn = db_init.get_db_connection()
     items = conn.execute('SELECT symbol, amount, locked_tokens FROM portfolio WHERE user_id = ?', 
                         (current_user.username,)).fetchall()
     
@@ -125,8 +137,7 @@ async def read_own_items(
 async def read_own_orders(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ):
-    from app.db_init import get_db_connection
-    conn = get_db_connection()
+    conn = db_init.get_db_connection()
     # Fetch active and pending orders
     orders = conn.execute("SELECT * FROM orders WHERE user_id = ? AND status IN ('active', 'inactive')", 
                          (current_user.username,)).fetchall()
@@ -141,8 +152,7 @@ async def read_own_orders(
 async def read_own_trades(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ):
-    from app.db_init import get_db_connection
-    conn = get_db_connection()
+    conn = db_init.get_db_connection()
     # This might need a join with orders to get user_id if trades table doesn't have it
     # Looking at db_init, trades table doesn't have user_id, but orders table does.
     # Order status 'completed' has the trade price.

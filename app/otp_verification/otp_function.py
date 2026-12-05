@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime, timedelta, timezone
+from app.login_back.LoginFunctions import get_user
 
 load_dotenv()
 
@@ -97,8 +98,6 @@ def verify_otp_logic(email: str, otp: str):
         return False
     
     if stored_data["otp"] == otp:
-        # To avoid circular imports, we'll import get_user locally
-        from app.login_back.LoginFunctions import get_user
         user = get_user(email=email)
         if user:
             del otp_store[email]

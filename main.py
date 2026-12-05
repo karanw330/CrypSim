@@ -4,16 +4,15 @@ from contextlib import asynccontextmanager
 
 from app.login_back import login
 from app.otp_verification import apis
-from app.routes import webs
 from app.routes import webs, rest
 import uvicorn
 from fastapi.middleware.cors import CORSMiddleware
 from app import db_init
+from app.order_book import recover_active_orders
 
 # Initialize DB
 db_init.init_db()
 
-from app.order_book import recover_active_orders
 recover_active_orders()
 
 @asynccontextmanager

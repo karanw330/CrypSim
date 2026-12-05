@@ -10,11 +10,13 @@ from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from dotenv import load_dotenv
-from .LoginPydanticModels import *
+from .LoginPydanticModels import TokenData, User, UserCreate, UserInDB
 
 load_dotenv()
 
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY or not SECRET_KEY.strip():
+    raise RuntimeError("SECRET_KEY environment variable must be set")
 ALGORITHM = os.getenv("HASHING_ALGO")
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 

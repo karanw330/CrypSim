@@ -1,4 +1,6 @@
 import asyncio
+from collections import defaultdict
+from typing import Dict, List, Tuple, Any
 from contextlib import closing
 from heapq import heappush, heappop
 import json
@@ -110,8 +112,6 @@ async def _execute_trade_db(order_id, symbol, price, quantity, side, user_id, en
 #   We keep heaps for matching speed, but data is also in DB.
 #   In a real system, we'd load these from DB on startup.
 # =========================
-from collections import defaultdict
-from typing import Dict, List, Tuple, Any
 
 # Heaps for different order types and directions
 # Buy Limit: Max-Heap (stores negative price to get highest first)

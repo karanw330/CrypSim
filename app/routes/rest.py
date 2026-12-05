@@ -3,10 +3,17 @@ from app.manager import manager
 from app.money import order_total_cents
 from fastapi import APIRouter, Depends
 from datetime import datetime, timezone
-from app.routes.PydanticModels import *
+from app.routes.PydanticModels import Del, OrderData, OrderUpdate
 from app.login_back.LoginFunctions import get_current_user
 from app.login_back.LoginPydanticModels import User
-from app.order_book import *
+from app.order_book import (
+    add_limit_order,
+    add_stop_loss_order,
+    get_market_price,
+    stop_limit,
+)
+from app import db_init
+from math import isfinite
 
 router = APIRouter()
 
@@ -20,10 +27,9 @@ funcDict = {
 
 @router.post("/order")
 async def order(data: OrderData, current_user: User = Depends(get_current_user)):
-    from app.db_init import get_db_connection
 
     try:
-        conn = get_db_connection()
+        conn = db_init.get_db_connection()
     except Exception as e:
         print(f"{datetime.now(timezone.utc).isoformat()} create failed user={current_user.username} order_id=None reason={type(e).__name__}")
         return {"status": "error", "detail": str(e)}
@@ -176,11 +182,10 @@ def cancel_active_order(cursor, order_id, username):
 
 @router.delete("/delorder")
 async def delorder(data: Del, current_user: User = Depends(get_current_user)):
-    from app.db_init import get_db_connection
 
     conn = None
     try:
-        conn = get_db_connection()
+        conn = db_init.get_db_connection()
         cursor = conn.cursor()
 
         cancelled = cancel_active_order(cursor, data.order_id, current_user.username)
@@ -207,13 +212,11 @@ async def delorder(data: Del, current_user: User = Depends(get_current_user)):
 
 @router.patch("/updateorder")
 async def updateorder(data: OrderUpdate, current_user: User = Depends(get_current_user)):
-    from app.db_init import get_db_connection
-    from math import isfinite
 
     username = current_user.username
     conn = None
     try:
-        conn = get_db_connection()
+        conn = db_init.get_db_connection()
         cursor = conn.cursor()
         cursor.execute("BEGIN IMMEDIATE")
 
