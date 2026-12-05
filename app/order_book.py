@@ -1,7 +1,6 @@
 import asyncio
 from collections import defaultdict
 from typing import Dict, List, Tuple, Any
-from contextlib import closing
 from heapq import heappush, heappop
 import json
 import sqlite3
@@ -18,30 +17,19 @@ from app.routes.PydanticModels import OrderData
 # =========================
 
 async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub):
+    conn = None
     try:
-        status = await _execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub)
-    except Exception as exc:
-        audit_order("execute", "failure", user_id, order_id, type(exc).__name__)
-        raise
-    if status == "completed":
-        audit_order("execute", "success", user_id, order_id)
-    elif status == "cancelled":
-        audit_order("execute", "failure", user_id, order_id, "insufficient_funds_at_execution")
-    else:
-        audit_order("execute", "failure", user_id, order_id, "inactive_order")
-    return status
-
-
-async def _execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub):
-    fill_cents = order_total_cents(quantity, entry)
-    price = fill_cents / 100
-    with closing(get_db_connection()) as conn:
+        fill_cents = order_total_cents(quantity, entry)
+        price = fill_cents / 100
+        conn = get_db_connection()
         c = conn.cursor()
         c.execute(
             "UPDATE orders SET status = 'completed' WHERE order_id = ? AND status = 'active'",
             (order_id,),
         )
         if c.rowcount == 0:
+            conn.rollback()
+            audit_order("execute", "failure", user_id, order_id, "inactive_order")
             return None
 
         if side == "Buy":
@@ -63,6 +51,7 @@ async def _execute_trade_db(order_id, symbol, price, quantity, side, user_id, en
                     (reserved, user_id),
                 )
                 conn.commit()
+                audit_order("execute", "failure", user_id, order_id, "insufficient_funds_at_execution")
                 return "cancelled"
 
             portfolio = c.execute(
@@ -100,12 +89,24 @@ async def _execute_trade_db(order_id, symbol, price, quantity, side, user_id, en
         user_row = c.execute("SELECT balance_usd FROM users WHERE username = ?", (user_id,)).fetchone()
         conn.commit()
 
-    if user_row:
-        asyncio.create_task(manager.send_to_user(user_id, json.dumps({
-            "data_type": "balance_update",
-            "balance_usd": user_row["balance_usd"],
-        })))
-    return "completed"
+        if user_row:
+            asyncio.create_task(manager.send_to_user(user_id, json.dumps({
+                "data_type": "balance_update",
+                "balance_usd": user_row["balance_usd"],
+            })))
+        audit_order("execute", "success", user_id, order_id)
+        return "completed"
+
+    except Exception as exc:
+        if conn is not None:
+            conn.rollback()
+        audit_order("execute", "failure", user_id, order_id, type(exc).__name__)
+        raise
+
+    finally:
+        if conn is not None:
+            conn.close()
+
 
 # =========================
 #   HEAPS (In-Memory)
