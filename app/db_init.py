@@ -60,6 +60,9 @@ def init_db():
                 FOREIGN KEY(user_id) REFERENCES users(username)
             );
 
+            CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
+            -- Consider (user_id, status) if the orders table grows substantially.
+
             CREATE TABLE IF NOT EXISTS trades (
                 trade_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 symbol TEXT,
