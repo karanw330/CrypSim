@@ -26,10 +26,10 @@ Router = APIRouter()
 async def login_for_access_token(data : LoginRequest):
     if (data.sub is not None) and (data.sub != ""):
         user = authenticate_google_user(data.sub)
-        print("user authenticated via google:", user)
+        print("Google login attempted")
     else:
         user = authenticate_user(data.email, data.password)
-        print("user authenticated via email:", user)
+        print("Email login attempted")
     if "error" in user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -111,15 +111,11 @@ async def read_users_me(
 async def read_own_items(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ):
+    """Return the authenticated user's available and reserved token holdings."""
     conn = db_init.get_db_connection()
     items = conn.execute('SELECT symbol, amount, locked_tokens FROM portfolio WHERE user_id = ?', 
                         (current_user.username,)).fetchall()
     
-    # Also fetch active orders to show "reserved" amounts or just list them if needed
-    # For now, just return portfolio holdings plus dummy "owner" field to match existing pattern if any
-    
-    # Existing code returned: [{"item_id": "Foo", "owner": current_user.username}]
-    # We will return list of holdings
     
     result = []
     for item in items:
@@ -137,39 +133,39 @@ async def read_own_items(
 async def read_own_orders(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ):
+    """Return the authenticated user's pending orders with USD totals."""
     conn = db_init.get_db_connection()
-    # Fetch active and pending orders
-    orders = conn.execute("SELECT * FROM orders WHERE user_id = ? AND status IN ('active', 'inactive')", 
-                         (current_user.username,)).fetchall()
-    conn.close()
-    
-    result = []
-    for order in orders:
-        result.append(dict(order))
-    return result
+    try:
+        orders = conn.execute(
+            "SELECT * FROM orders WHERE user_id = ? AND status IN ('active', 'inactive')",
+            (current_user.username,),
+        ).fetchall()
+        result = []
+        for order in orders:
+            item = dict(order)
+            item["price"] = item.pop("total_cents") / 100
+            result.append(item)
+        return result
+    finally:
+        conn.close()
+
 
 @Router.get("/users/me/trades")
 async def read_own_trades(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ):
+    """Return the authenticated user's completed orders with USD totals."""
     conn = db_init.get_db_connection()
-    # This might need a join with orders to get user_id if trades table doesn't have it
-    # Looking at db_init, trades table doesn't have user_id, but orders table does.
-    # Order status 'completed' has the trade price.
-    trades = conn.execute('''
-        SELECT t.*, o.side, o.order_type, o.user_id 
-        FROM trades t 
-        JOIN orders o ON t.symbol = o.symbol AND t.timestamp = o.timestamp
-        WHERE o.user_id = ?
-    ''', (current_user.username,)).fetchall()
-    
-    # Actually, a better way is to join on a trade_id if we had one in orders, 
-    # but for now let's just use completed orders as "trades" for the UI.
-    completed_orders = conn.execute("SELECT * FROM orders WHERE user_id = ? AND status = 'completed'", 
-                                 (current_user.username,)).fetchall()
-    conn.close()
-    
-    result = []
-    for order in completed_orders:
-        result.append(dict(order))
-    return result
+    try:
+        orders = conn.execute(
+            "SELECT * FROM orders WHERE user_id = ? AND status = 'completed'",
+            (current_user.username,),
+        ).fetchall()
+        result = []
+        for order in orders:
+            item = dict(order)
+            item["price"] = item.pop("total_cents") / 100
+            result.append(item)
+        return result
+    finally:
+        conn.close()

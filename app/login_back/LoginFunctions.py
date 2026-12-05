@@ -29,9 +29,7 @@ def verify_password(plain_password, hashed_password):
 
 
 def get_password_hash(password):
-    test = password_hash.hash(password)
-    print(test)
-    return test
+    return password_hash.hash(password)
 
 
 def get_user(username: str | None = None, email: str | None = None, sub: str | None = None):
@@ -40,7 +38,10 @@ def get_user(username: str | None = None, email: str | None = None, sub: str | N
     conn.close()
     
     if user_row:
-        return UserInDB(**dict(user_row))
+        user = dict(user_row)
+        user["balance_usd"] = user.pop("balance_cents") / 100
+        user["locked_usd"] = user.pop("locked_cents") / 100
+        return UserInDB(**user)
     return None
 
 
@@ -59,8 +60,8 @@ def create_user(user_data: UserCreate):
         if "password" in user_data.model_fields_set:
             hashed_pwd = get_password_hash(user_data.password)
         conn.execute(
-            'INSERT INTO users (username, email, sub, hashed_password, disabled, balance_usd) VALUES (?, ?, ?, ?, ?, ?)',
-            (user_data.username, user_data.email, user_data.sub, hashed_pwd, 0, 100000.0)
+            'INSERT INTO users (username, email, sub, hashed_password, disabled, balance_cents) VALUES (?, ?, ?, ?, ?, ?)',
+            (user_data.username, user_data.email, user_data.sub, hashed_pwd, 0, 10000000)
         )
         conn.commit()
         

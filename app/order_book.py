@@ -7,20 +7,16 @@ import sqlite3
 from math import isfinite
 from time import monotonic
 from app.manager import manager
-from app.audit import audit_order
 from app.money import order_total_cents
 from app.db_init import get_db_connection
 from app.routes.PydanticModels import OrderData
 
-# =========================
-#   DB HELPERS
-# =========================
 
-async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, entry, locked_sub):
+async def execute_trade_db(order_id, symbol, quantity, side, user_id, execution_price, locked_price):
+    """Settle a triggered order atomically and notify the user after commit."""
     conn = None
     try:
-        fill_cents = order_total_cents(quantity, entry)
-        price = fill_cents / 100
+        fill_cents = order_total_cents(quantity, execution_price)
         conn = get_db_connection()
         c = conn.cursor()
         c.execute(
@@ -29,29 +25,29 @@ async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, ent
         )
         if c.rowcount == 0:
             conn.rollback()
-            audit_order("execute", "failure", user_id, order_id, "inactive_order")
+            print(f"execute skipped user={user_id} order_id={order_id} reason=inactive_order")
             return None
 
         if side == "Buy":
-            reserved = order_total_cents(quantity, locked_sub)
+            reserved_cents = order_total_cents(quantity, locked_price)
             # The order update holds the write lock through the funds check and settlement.
             c.execute(
                 """UPDATE users
-                SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) - ?) / 100.0,
-                    locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) - ?) / 100.0
-                WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
-                    - CAST(ROUND(locked_usd * 100) AS INTEGER) + ? >= ?""",
-                (fill_cents, reserved, user_id, reserved, fill_cents),
+                SET balance_cents = balance_cents - ?,
+                    locked_cents = locked_cents - ?
+                WHERE username = ? AND balance_cents
+                    - locked_cents + ? >= ?""",
+                (fill_cents, reserved_cents, user_id, reserved_cents, fill_cents),
             )
             if c.rowcount == 0:
                 c.execute("UPDATE orders SET status = 'cancelled' WHERE order_id = ?", (order_id,))
                 c.execute(
-                    """UPDATE users SET locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) - ?) / 100.0
+                    """UPDATE users SET locked_cents = locked_cents - ?
                     WHERE username = ?""",
-                    (reserved, user_id),
+                    (reserved_cents, user_id),
                 )
                 conn.commit()
-                audit_order("execute", "failure", user_id, order_id, "insufficient_funds_at_execution")
+                print(f"execute failed user={user_id} order_id={order_id} reason=insufficient_funds_at_execution")
                 return "cancelled"
 
             portfolio = c.execute(
@@ -71,7 +67,7 @@ async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, ent
         elif side == "Sell":
             # The available tokens were deducted at placement.
             c.execute(
-                """UPDATE users SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) + ?) / 100.0
+                """UPDATE users SET balance_cents = balance_cents + ?
                 WHERE username = ?""",
                 (fill_cents, user_id),
             )
@@ -80,27 +76,27 @@ async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, ent
                 (quantity, user_id, symbol),
             )
 
-        c.execute("UPDATE orders SET price = ? WHERE order_id = ?", (price, order_id))
+        c.execute("UPDATE orders SET total_cents = ? WHERE order_id = ?", (fill_cents, order_id))
         c.execute(
-            """INSERT INTO trades (symbol, price, quantity, timestamp, entry)
+            """INSERT INTO trades (symbol, total_cents, quantity, timestamp, entry)
             VALUES (?, ?, ?, datetime('now'), ?)""",
-            (symbol, price, quantity, entry),
+            (symbol, fill_cents, quantity, execution_price),
         )
-        user_row = c.execute("SELECT balance_usd FROM users WHERE username = ?", (user_id,)).fetchone()
+        user_row = c.execute("SELECT balance_cents FROM users WHERE username = ?", (user_id,)).fetchone()
         conn.commit()
 
         if user_row:
             asyncio.create_task(manager.send_to_user(user_id, json.dumps({
                 "data_type": "balance_update",
-                "balance_usd": user_row["balance_usd"],
+                "balance_usd": user_row["balance_cents"] / 100,
             })))
-        audit_order("execute", "success", user_id, order_id)
+        print(f"execute success user={user_id} order_id={order_id}")
         return "completed"
 
     except Exception as exc:
         if conn is not None:
             conn.rollback()
-        audit_order("execute", "failure", user_id, order_id, type(exc).__name__)
+        print(f"execute failed user={user_id} order_id={order_id} reason={type(exc).__name__}")
         raise
 
     finally:
@@ -108,11 +104,6 @@ async def execute_trade_db(order_id, symbol, price, quantity, side, user_id, ent
             conn.close()
 
 
-# =========================
-#   HEAPS (In-Memory)
-#   We keep heaps for matching speed, but data is also in DB.
-#   In a real system, we'd load these from DB on startup.
-# =========================
 
 # Heaps for different order types and directions
 # Buy Limit: Max-Heap (stores negative price to get highest first)
@@ -125,9 +116,6 @@ stop_buy_heaps: Dict[str, List[Tuple[float, int, Any]]] = defaultdict(list)
 stop_sell_heaps: Dict[str, List[Tuple[float, int, Any]]] = defaultdict(list)
 
 
-# =========================
-#   ADD ORDER HELPERS
-# =========================
 
 def recover_active_orders():
     """Load active orders from DB into heaps on startup"""
@@ -141,7 +129,7 @@ def recover_active_orders():
         quantity = row["quantity"]
         if quantity is None or not isfinite(quantity) or quantity <= 0:
             # Legacy invalid orders need manual account reconciliation, not execution.
-            audit_order("recover", "failure", row["user_id"], row["order_id"], "invalid_legacy_quantity")
+            print(f"recover skipped user={row['user_id']} order_id={row['order_id']} reason=invalid_legacy_quantity")
             continue
         order = OrderData(
             order=row['side'] or "Buy",
@@ -149,7 +137,7 @@ def recover_active_orders():
             entry_price=row['entry'],
             order_type=row['order_type'],
             order_quantity=row['quantity'],
-            order_price=row['price'],
+            order_price=row['total_cents'] / 100,
             limit_value=row['limit_value'],
             stop_value=row['stop_value'],
             status=row['status'],
@@ -175,6 +163,7 @@ def recover_active_orders():
 
 
 async def add_limit_order(order):
+    """Queue a limit order and notify its owner."""
     symbol = order.symbol
     limit_price = order.limit_value
     order_id = order.order_id
@@ -192,6 +181,7 @@ async def add_limit_order(order):
 
 
 async def add_stop_loss_order(order):
+    """Queue a stop order and notify its owner."""
     symbol = order.symbol
     stop_price = order.stop_value
     order_id = order.order_id
@@ -209,24 +199,26 @@ async def add_stop_loss_order(order):
 
 
 async def stop_limit(order):
+    """Queue a stop-limit order using the existing limit-order behavior."""
     await add_limit_order(order)
 
 
 async def settle_heap_order(heap, symbol, tick_price, side, reservation_price):
+    """Pop a triggered order and restore it if SQLite settlement fails."""
     item = heappop(heap)
     _, order_id, order = item
     try:
-        if await is_order_active(order_id):
-            return await execute_trade_db(
-                order_id, symbol, order.order_quantity * tick_price, order.order_quantity,
-                side, order.user_id, tick_price, reservation_price,
-            )
+        return await execute_trade_db(
+            order_id, symbol, order.order_quantity,
+            side, order.user_id, tick_price, reservation_price,
+        )
     except sqlite3.Error:
         heappush(heap, item)
         raise
 
 
 async def match_limit(buy_heap, sell_heap, security: str, last_price: float):
+    """Settle buy and sell limit orders triggered by the current price."""
     # Match Buy Limits: Execute if Market Price <= Limit Price
     while buy_heap:
         neg_limit_price, order_id, order = buy_heap[0]
@@ -259,6 +251,7 @@ async def match_limit(buy_heap, sell_heap, security: str, last_price: float):
             break
 
 async def match_stop(buy_heap, sell_heap, security: str, last_price: float):
+    """Settle buy and sell stop orders triggered by the current price."""
     # Match Buy Stop (Stop-Loss or Stop-Buy): Execute if Market Price >= Stop Price
     while buy_heap:
         stop_price, order_id, order = buy_heap[0]
@@ -290,19 +283,13 @@ async def match_stop(buy_heap, sell_heap, security: str, last_price: float):
         else:
             break
 
-async def is_order_active(order_id):
-    """Secondary check to ensure order hasn't been cancelled recently"""
-    conn = get_db_connection()
-    status = conn.execute("SELECT status FROM orders WHERE order_id = ?", (order_id,)).fetchone()
-    conn.close()
-    return status and status['status'] == 'active'
-
 # Latest trusted quote per symbol; never fall back to a client-supplied price.
 MARKET_QUOTE_MAX_AGE_SECONDS = 30
 market_quotes = {}
 
 
 def get_market_price(symbol):
+    """Return a fresh trusted unit price, or None if unavailable."""
     quote = market_quotes.get(symbol)
     if quote is None or monotonic() - quote[1] > MARKET_QUOTE_MAX_AGE_SECONDS:
         return None
@@ -310,6 +297,7 @@ def get_market_price(symbol):
 
 
 async def price_tick(security: str, last_price: float):
+    """Cache a valid market quote and process triggered orders."""
     if not isfinite(last_price) or last_price <= 0:
         return
     market_quotes[security] = (last_price, monotonic())

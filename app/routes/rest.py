@@ -27,6 +27,7 @@ funcDict = {
 
 @router.post("/order")
 async def order(data: OrderData, current_user: User = Depends(get_current_user)):
+    """Place a new order using a dedicated database connection."""
 
     try:
         conn = db_init.get_db_connection()
@@ -38,6 +39,7 @@ async def order(data: OrderData, current_user: User = Depends(get_current_user))
 
 
 async def create_order(data, current_user, conn):
+    """Validate and persist an order, commit its transaction, then publish it."""
     # Own the supplied transaction, including any preceding cancellation.
     user_id = current_user.username
     try:
@@ -67,17 +69,17 @@ async def create_order(data, current_user, conn):
             if market:
                 cursor.execute(
                     """UPDATE users
-                    SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) - ?) / 100.0
-                    WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
-                        - CAST(ROUND(locked_usd * 100) AS INTEGER) >= ?""",
+                    SET balance_cents = balance_cents - ?
+                    WHERE username = ? AND balance_cents
+                        - locked_cents >= ?""",
                     (total_cents, user_id, total_cents),
                 )
             else:
                 cursor.execute(
                     """UPDATE users
-                    SET locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) + ?) / 100.0
-                    WHERE username = ? AND CAST(ROUND(balance_usd * 100) AS INTEGER)
-                        - CAST(ROUND(locked_usd * 100) AS INTEGER) >= ?""",
+                    SET locked_cents = locked_cents + ?
+                    WHERE username = ? AND balance_cents
+                        - locked_cents >= ?""",
                     (total_cents, user_id, total_cents),
                 )
 
@@ -108,7 +110,7 @@ async def create_order(data, current_user, conn):
             if market:
                 cursor.execute(
                     """UPDATE users
-                    SET balance_usd = (CAST(ROUND(balance_usd * 100) AS INTEGER) + ?) / 100.0
+                    SET balance_cents = balance_cents + ?
                     WHERE username = ?""",
                     (total_cents, user_id),
                 )
@@ -117,9 +119,9 @@ async def create_order(data, current_user, conn):
         data.order_price = total_cents / 100
         cursor.execute(
             """INSERT INTO orders
-            (user_id, symbol, order_type, side, quantity, price, limit_value, stop_value, status, timestamp, entry)
+            (user_id, symbol, order_type, side, quantity, total_cents, limit_value, stop_value, status, timestamp, entry)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?)""",
-            (user_id, data.symbol, data.order_type, data.order, data.order_quantity, data.order_price,
+            (user_id, data.symbol, data.order_type, data.order, data.order_quantity, total_cents,
              data.limit_value or 0, data.stop_value or 0, "completed" if market else "active", virtual_price),
         )
         order_id = cursor.lastrowid
@@ -150,6 +152,7 @@ async def create_order(data, current_user, conn):
 
 
 def cancel_active_order(cursor, order_id, username):
+    """Cancel an active order and release its reserved cash or tokens."""
     order = cursor.execute(
         "SELECT * FROM orders WHERE order_id = ? AND user_id = ?", (order_id, username),
     ).fetchone()
@@ -165,11 +168,11 @@ def cancel_active_order(cursor, order_id, username):
 
     if order["side"] == "Buy":
         trigger = order["stop_value"] if order["order_type"] == "stop-loss" else order["limit_value"]
-        reserved = order_total_cents(order["quantity"], trigger)
+        reserved_cents = order_total_cents(order["quantity"], trigger)
         cursor.execute(
-            """UPDATE users SET locked_usd = (CAST(ROUND(locked_usd * 100) AS INTEGER) - ?) / 100.0
+            """UPDATE users SET locked_cents = locked_cents - ?
             WHERE username = ?""",
-            (reserved, username),
+            (reserved_cents, username),
         )
     else:
         cursor.execute(
@@ -182,6 +185,7 @@ def cancel_active_order(cursor, order_id, username):
 
 @router.delete("/delorder")
 async def delorder(data: Del, current_user: User = Depends(get_current_user)):
+    """Cancel an order owned by the authenticated user."""
 
     conn = None
     try:
@@ -212,6 +216,7 @@ async def delorder(data: Del, current_user: User = Depends(get_current_user)):
 
 @router.patch("/updateorder")
 async def updateorder(data: OrderUpdate, current_user: User = Depends(get_current_user)):
+    """Atomically replace an active order with a new order."""
 
     username = current_user.username
     conn = None

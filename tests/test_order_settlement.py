@@ -12,6 +12,9 @@ from unittest.mock import patch
 from pydantic import ValidationError
 
 from app import db_init, order_book
+from app.money import order_total_cents
+from app.login_back.LoginFunctions import get_user
+from app.login_back.login import read_own_orders, read_own_trades
 from app.login_back.LoginPydanticModels import User
 from app.routes.PydanticModels import Del, OrderData, OrderUpdate
 from app.routes.rest import delorder, updateorder
@@ -49,7 +52,7 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
     def seed(self, balance, holdings=()):
         with closing(db_init.get_db_connection()) as conn, conn:
             conn.execute(
-                "INSERT INTO users (username, balance_usd) VALUES (?, ?)", (USERNAME, balance),
+                "INSERT INTO users (username, balance_cents) VALUES (?, ?)", (USERNAME, order_total_cents(1, balance)),
             )
             conn.executemany(
                 "INSERT INTO portfolio (user_id, symbol, amount) VALUES (?, ?, ?)",
@@ -79,16 +82,16 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
 
     def snapshot(self):
         queries = (
-            "SELECT balance_usd, locked_usd FROM users WHERE username = ?",
+            "SELECT balance_cents / 100.0, locked_cents / 100.0 FROM users WHERE username = ?",
             "SELECT symbol, amount, locked_tokens FROM portfolio WHERE user_id = ? ORDER BY symbol",
-            "SELECT order_id, status, quantity, price FROM orders WHERE user_id = ? ORDER BY order_id",
+            "SELECT order_id, status, quantity, total_cents / 100.0 FROM orders WHERE user_id = ? ORDER BY order_id",
         )
         with closing(db_init.get_db_connection()) as conn:
             wallet, holdings, orders = (
                 [tuple(row) for row in conn.execute(query, (USERNAME,))] for query in queries
             )
             trades = [tuple(row) for row in conn.execute(
-                "SELECT symbol, price, quantity, entry FROM trades ORDER BY trade_id"
+                "SELECT symbol, total_cents / 100.0, quantity, entry FROM trades ORDER BY trade_id"
             )]
         return wallet[0], holdings, orders, trades
 
@@ -322,21 +325,21 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         await self.tick(BTC, 40)
         self.assertEqual(self.snapshot()[0], (20, 0))
 
-    async def test_order_audit_captures_cancellation_success_and_failure(self):
+    async def test_print_logs_capture_cancellation_success_and_failure(self):
         self.seed(100)
         order_id = await self.place("limit", "Buy", 1, 50)
         output = io.StringIO()
         with redirect_stdout(output):
             await delorder(Del(order_id=order_id), User(username=USERNAME))
             await delorder(Del(order_id=order_id), User(username=USERNAME))
-        events = [json.loads(line) for line in output.getvalue().splitlines()]
-        self.assertEqual([e["outcome"] for e in events], ["success", "failure"])
-        for event in events:
-            self.assertEqual(event["action"], "cancel")
-            self.assertEqual(event["user_id"], USERNAME)
-            self.assertEqual(event["order_id"], order_id)
-            self.assertTrue(event["timestamp"])
-        self.assertTrue(events[1]["reason"])
+        lines = output.getvalue().splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertIn("cancel success", lines[0])
+        self.assertIn("cancel failed", lines[1])
+        for line in lines:
+            self.assertIn(f"user={USERNAME}", line)
+            self.assertIn(f"order_id={order_id}", line)
+        self.assertIn("reason=", lines[1])
 
     async def test_recovery_skips_legacy_invalid_quantity(self):
         self.seed(100)
@@ -411,7 +414,7 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         other = await self.place("limit", "Buy", 1, 0.20, ETH)
         self.assertEqual(self.snapshot()[0], (1, 0.35))
         with closing(db_init.get_db_connection()) as conn, conn:
-            conn.execute("UPDATE orders SET price = 0.14 WHERE order_id = ?", (pending,))
+            conn.execute("UPDATE orders SET total_cents = 14 WHERE order_id = ?", (pending,))
 
         result = await delorder(Del(order_id=pending), User(username=USERNAME))
         self.assertEqual(result["status"], "ok")
@@ -424,8 +427,18 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         first = await self.place("limit", "Buy", 1, 0.145)
         second = await self.place("limit", "Buy", 1, 0.145, ETH)
         with closing(db_init.get_db_connection()) as conn, conn:
-            conn.execute("UPDATE users SET locked_usd = 0.29 WHERE username = ?", (USERNAME,))
+            # Recreate legacy dollar columns and mark the schema as pre-normalization.
+            conn.execute("ALTER TABLE users ADD COLUMN balance_usd REAL DEFAULT 100000.0")
+            conn.execute("ALTER TABLE users ADD COLUMN locked_usd REAL DEFAULT 0.0")
+            conn.execute("UPDATE users SET balance_usd = balance_cents / 100.0, locked_usd = 0.29")
+            conn.execute("ALTER TABLE users DROP COLUMN balance_cents")
+            conn.execute("ALTER TABLE users DROP COLUMN locked_cents")
+            for table in ("orders", "trades"):
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN price REAL")
+                conn.execute(f"UPDATE {table} SET price = total_cents / 100.0")
+                conn.execute(f"ALTER TABLE {table} DROP COLUMN total_cents")
             conn.execute("PRAGMA user_version = 0")
+        db_init.init_db()
         db_init.init_db()
         self.assertEqual(self.snapshot()[0], (1, 0.30))
 
@@ -436,18 +449,17 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
 
     # Advanced AI-assisted tests
 
-    async def test_cancel_after_matcher_status_check_prevents_a_trade(self):
+    async def test_cancel_before_atomic_settlement_prevents_a_trade(self):
         self.seed(200)
         pending = await self.place("stop-loss", "Buy", 2, 100)
-        original_check = order_book.is_order_active
+        original_settle = order_book.execute_trade_db
 
-        async def cancel_between_check_and_settlement(order_id):
-            active = await original_check(order_id)
+        async def cancel_before_settlement(order_id, *args):
             result = await delorder(Del(order_id=order_id), User(username=USERNAME))
             self.assertEqual(result["status"], "ok")
-            return active
+            return await original_settle(order_id, *args)
 
-        with patch.object(order_book, "is_order_active", cancel_between_check_and_settlement):
+        with patch.object(order_book, "execute_trade_db", cancel_before_settlement):
             await self.tick(BTC, 100)
         self.assertEqual(self.snapshot(), ((200, 0), [], [(pending, "cancelled", 2, 200)], []))
         self.assertEqual(self.notifications, [])
@@ -460,7 +472,7 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
         def worker():
             async def settle():
                 barrier.wait()
-                status = await order_book.execute_trade_db(order_id, BTC, 200, 2, "Buy", USERNAME, 100, 100)
+                status = await order_book.execute_trade_db(order_id, BTC, 2, "Buy", USERNAME, 100, 100)
                 await asyncio.sleep(0)
                 return status
 
@@ -483,7 +495,7 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             def fill():
                 async def settle():
                     result = await order_book.execute_trade_db(
-                        order_id, BTC, 200, 2, "Buy", USERNAME, 100, 100,
+                        order_id, BTC, 2, "Buy", USERNAME, 100, 100,
                     )
                     await asyncio.sleep(0)
                     return result
@@ -514,3 +526,29 @@ class OrderSettlementTests(IsolatedAsyncioTestCase):
             (0, 0), [(BTC, 2, 0)], [(order_id, "completed", 2, 200)], [(BTC, 200, 2, 100)],
         ))
         self.assertEqual(result["status"], "error")
+
+    async def test_cents_storage_and_dollar_api_responses(self):
+        self.seed(1.23)
+        order_id = await self.place("limit", "Buy", 1, 0.145)
+        with closing(db_init.get_db_connection()) as conn:
+            wallet = conn.execute(
+                "SELECT balance_cents, locked_cents, typeof(balance_cents), typeof(locked_cents) FROM users"
+            ).fetchone()
+            self.assertEqual(tuple(wallet), (123, 15, "integer", "integer"))
+            total = conn.execute(
+                "SELECT total_cents, typeof(total_cents) FROM orders WHERE order_id = ?", (order_id,)
+            ).fetchone()
+            self.assertEqual(tuple(total), (15, "integer"))
+        user = get_user(username=USERNAME)
+        self.assertEqual((user.balance_usd, user.locked_usd), (1.23, 0.15))
+        pending = await read_own_orders(user)
+        self.assertEqual(pending[0]["price"], 0.15)
+        self.assertNotIn("total_cents", pending[0])
+        await self.tick(BTC, 0.12)
+        trades = await read_own_trades(user)
+        self.assertEqual(trades[0]["price"], 0.12)
+        self.assertNotIn("total_cents", trades[0])
+        with closing(db_init.get_db_connection()) as conn:
+            self.assertEqual(tuple(conn.execute(
+                "SELECT total_cents, typeof(total_cents) FROM trades"
+            ).fetchone()), (12, "integer"))
