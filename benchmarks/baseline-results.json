@@ -1,0 +1,2022 @@
+{
+  "application_commit": "9121b693e15474724fd5a450e18bcc475ffd16b1",
+  "runs": {
+    "tmpfs": {
+      "environment": {
+        "python": "3.12.14",
+        "sqlite": "3.53.1",
+        "fastapi": "0.141.1",
+        "starlette": "1.6.0",
+        "pydantic": "2.13.4",
+        "os": "Linux-6.18.57-x86_64-with-glibc2.41",
+        "visible_logical_cpus": 9,
+        "db_parent": "/tmp"
+      },
+      "scenarios": [
+        {
+          "workload": "limit",
+          "notification_mode": "no-clients",
+          "size": 100,
+          "median_orders_per_second": 4893.584838147373,
+          "trials": [
+            {
+              "completed": 100,
+              "execution_ns": 23972142,
+              "notification_drain_ns": 93970,
+              "orders_per_second": 4171.5087454429395,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 21079354,
+              "notification_drain_ns": 69473,
+              "orders_per_second": 4743.978397060934,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 19635269,
+              "notification_drain_ns": 69723,
+              "orders_per_second": 5092.876496879162,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 19527979,
+              "notification_drain_ns": 76944,
+              "orders_per_second": 5120.85761665352,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 20434917,
+              "notification_drain_ns": 66969,
+              "orders_per_second": 4893.584838147373,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 100,
+              "execution_ns": 21635921,
+              "notification_drain_ns": 151134,
+              "orders_per_second": 4621.9432951340505,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 100,
+                  "ns": 19947
+                },
+                "heappop": {
+                  "calls": 100,
+                  "ns": 65029
+                },
+                "get_db_connection": {
+                  "calls": 200,
+                  "ns": 3904189
+                },
+                "is_order_active": {
+                  "calls": 100,
+                  "ns": 7370222
+                },
+                "sqlite_commit": {
+                  "calls": 100,
+                  "ns": 1705232
+                },
+                "execute_trade_db": {
+                  "calls": 100,
+                  "ns": 13419408
+                },
+                "ws_send_to_user": {
+                  "calls": 200,
+                  "ns": 101105
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "stop",
+          "notification_mode": "no-clients",
+          "size": 100,
+          "median_orders_per_second": 4990.918026467238,
+          "trials": [
+            {
+              "completed": 100,
+              "execution_ns": 21020687,
+              "notification_drain_ns": 70825,
+              "orders_per_second": 4757.218448664404,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 19630110,
+              "notification_drain_ns": 65497,
+              "orders_per_second": 5094.21495855092,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 20036394,
+              "notification_drain_ns": 67060,
+              "orders_per_second": 4990.918026467238,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 20528706,
+              "notification_drain_ns": 71576,
+              "orders_per_second": 4871.227636072142,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 19552826,
+              "notification_drain_ns": 66609,
+              "orders_per_second": 5114.35022231569,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 100,
+              "execution_ns": 21197539,
+              "notification_drain_ns": 128922,
+              "orders_per_second": 4717.528765957218,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 100,
+                  "ns": 18899
+                },
+                "heappop": {
+                  "calls": 100,
+                  "ns": 65158
+                },
+                "get_db_connection": {
+                  "calls": 200,
+                  "ns": 4099803
+                },
+                "is_order_active": {
+                  "calls": 100,
+                  "ns": 7224593
+                },
+                "sqlite_commit": {
+                  "calls": 100,
+                  "ns": 1495682
+                },
+                "execute_trade_db": {
+                  "calls": 100,
+                  "ns": 13132681
+                },
+                "ws_send_to_user": {
+                  "calls": 200,
+                  "ns": 78085
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "no-clients",
+          "size": 100,
+          "median_orders_per_second": 4963.168081508719,
+          "trials": [
+            {
+              "completed": 100,
+              "execution_ns": 20148421,
+              "notification_drain_ns": 179457,
+              "orders_per_second": 4963.168081508719,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 19841364,
+              "notification_drain_ns": 65347,
+              "orders_per_second": 5039.976082289504,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 20415437,
+              "notification_drain_ns": 71506,
+              "orders_per_second": 4898.254198526341,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 19773473,
+              "notification_drain_ns": 80119,
+              "orders_per_second": 5057.280529323301,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 26071182,
+              "notification_drain_ns": 71296,
+              "orders_per_second": 3835.6527141730667,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 100,
+              "execution_ns": 21415934,
+              "notification_drain_ns": 125236,
+              "orders_per_second": 4669.420441807488,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 100,
+                  "ns": 17699
+                },
+                "heappop": {
+                  "calls": 100,
+                  "ns": 59172
+                },
+                "get_db_connection": {
+                  "calls": 200,
+                  "ns": 3904869
+                },
+                "is_order_active": {
+                  "calls": 100,
+                  "ns": 7073867
+                },
+                "sqlite_commit": {
+                  "calls": 100,
+                  "ns": 1634444
+                },
+                "execute_trade_db": {
+                  "calls": 100,
+                  "ns": 13404862
+                },
+                "ws_send_to_user": {
+                  "calls": 200,
+                  "ns": 78551
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "limit",
+          "notification_mode": "no-clients",
+          "size": 1000,
+          "median_orders_per_second": 4489.704295414138,
+          "trials": [
+            {
+              "completed": 1000,
+              "execution_ns": 225370119,
+              "notification_drain_ns": 832677,
+              "orders_per_second": 4437.145458489109,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 232995269,
+              "notification_drain_ns": 746510,
+              "orders_per_second": 4291.932640057168,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 222731818,
+              "notification_drain_ns": 1318019,
+              "orders_per_second": 4489.704295414138,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 213587159,
+              "notification_drain_ns": 773199,
+              "orders_per_second": 4681.929403817764,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 219469760,
+              "notification_drain_ns": 835872,
+              "orders_per_second": 4556.436385586789,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 1000,
+              "execution_ns": 261236511,
+              "notification_drain_ns": 1543103,
+              "orders_per_second": 3827.948842878245,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 1000,
+                  "ns": 205735
+                },
+                "heappop": {
+                  "calls": 1000,
+                  "ns": 1104603
+                },
+                "get_db_connection": {
+                  "calls": 2000,
+                  "ns": 49450673
+                },
+                "is_order_active": {
+                  "calls": 1000,
+                  "ns": 85854498
+                },
+                "sqlite_commit": {
+                  "calls": 1000,
+                  "ns": 18921508
+                },
+                "execute_trade_db": {
+                  "calls": 1000,
+                  "ns": 164320735
+                },
+                "ws_send_to_user": {
+                  "calls": 2000,
+                  "ns": 1095762
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "stop",
+          "notification_mode": "no-clients",
+          "size": 1000,
+          "median_orders_per_second": 4220.838668825148,
+          "trials": [
+            {
+              "completed": 1000,
+              "execution_ns": 243170189,
+              "notification_drain_ns": 733520,
+              "orders_per_second": 4112.34618894835,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 230501854,
+              "notification_drain_ns": 880479,
+              "orders_per_second": 4338.359898831876,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 232032978,
+              "notification_drain_ns": 1136009,
+              "orders_per_second": 4309.732214013131,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 236919740,
+              "notification_drain_ns": 1134405,
+              "orders_per_second": 4220.838668825148,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 255119911,
+              "notification_drain_ns": 787841,
+              "orders_per_second": 3919.7254188443176,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 1000,
+              "execution_ns": 214996172,
+              "notification_drain_ns": 1437816,
+              "orders_per_second": 4651.245604503135,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 1000,
+                  "ns": 240817
+                },
+                "heappop": {
+                  "calls": 1000,
+                  "ns": 1053214
+                },
+                "get_db_connection": {
+                  "calls": 2000,
+                  "ns": 41321420
+                },
+                "is_order_active": {
+                  "calls": 1000,
+                  "ns": 71472833
+                },
+                "sqlite_commit": {
+                  "calls": 1000,
+                  "ns": 15970817
+                },
+                "execute_trade_db": {
+                  "calls": 1000,
+                  "ns": 134498212
+                },
+                "ws_send_to_user": {
+                  "calls": 2000,
+                  "ns": 953891
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "no-clients",
+          "size": 1000,
+          "median_orders_per_second": 4788.993957075021,
+          "trials": [
+            {
+              "completed": 1000,
+              "execution_ns": 213914535,
+              "notification_drain_ns": 831916,
+              "orders_per_second": 4674.764152889377,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 212714653,
+              "notification_drain_ns": 874158,
+              "orders_per_second": 4701.133588573233,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 208812124,
+              "notification_drain_ns": 825677,
+              "orders_per_second": 4788.993957075021,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 202072440,
+              "notification_drain_ns": 807640,
+              "orders_per_second": 4948.720369784222,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 207412774,
+              "notification_drain_ns": 1005595,
+              "orders_per_second": 4821.3038219140735,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 1000,
+              "execution_ns": 227128197,
+              "notification_drain_ns": 1582601,
+              "orders_per_second": 4402.799886620858,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 1000,
+                  "ns": 205674
+                },
+                "heappop": {
+                  "calls": 1000,
+                  "ns": 1380544
+                },
+                "get_db_connection": {
+                  "calls": 2000,
+                  "ns": 43285291
+                },
+                "is_order_active": {
+                  "calls": 1000,
+                  "ns": 74664461
+                },
+                "sqlite_commit": {
+                  "calls": 1000,
+                  "ns": 17334702
+                },
+                "execute_trade_db": {
+                  "calls": 1000,
+                  "ns": 142428606
+                },
+                "ws_send_to_user": {
+                  "calls": 2000,
+                  "ns": 1021488
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "asgi-sink",
+          "size": 1000,
+          "median_orders_per_second": 4464.164962609338,
+          "trials": [
+            {
+              "completed": 1000,
+              "execution_ns": 208864632,
+              "notification_drain_ns": 1644613,
+              "orders_per_second": 4787.7900170288285,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 224006059,
+              "notification_drain_ns": 1740285,
+              "orders_per_second": 4464.164962609338,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 219493724,
+              "notification_drain_ns": 1692695,
+              "orders_per_second": 4555.9389206044,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 232915421,
+              "notification_drain_ns": 1628499,
+              "orders_per_second": 4293.403999213946,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 232823589,
+              "notification_drain_ns": 1695960,
+              "orders_per_second": 4295.09743533762,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 1000,
+              "execution_ns": 274396982,
+              "notification_drain_ns": 2550659,
+              "orders_per_second": 3644.354951396659,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 1000,
+                  "ns": 210414
+                },
+                "heappop": {
+                  "calls": 1000,
+                  "ns": 1250622
+                },
+                "get_db_connection": {
+                  "calls": 2000,
+                  "ns": 50698773
+                },
+                "is_order_active": {
+                  "calls": 1000,
+                  "ns": 90853796
+                },
+                "sqlite_commit": {
+                  "calls": 1000,
+                  "ns": 20440382
+                },
+                "execute_trade_db": {
+                  "calls": 1000,
+                  "ns": 169093518
+                },
+                "ws_send_to_user": {
+                  "calls": 2000,
+                  "ns": 4132984
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "limit",
+          "notification_mode": "no-clients",
+          "size": 10000,
+          "median_orders_per_second": 4299.157304722123,
+          "trials": [
+            {
+              "completed": 10000,
+              "execution_ns": 2283179508,
+              "notification_drain_ns": 9010928,
+              "orders_per_second": 4379.857109334217,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2225660808,
+              "notification_drain_ns": 9132755,
+              "orders_per_second": 4493.0476216571815,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2326037242,
+              "notification_drain_ns": 8884791,
+              "orders_per_second": 4299.157304722123,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2342001901,
+              "notification_drain_ns": 7713441,
+              "orders_per_second": 4269.8513591001565,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2400837860,
+              "notification_drain_ns": 7948351,
+              "orders_per_second": 4165.212556253174,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 10000,
+              "execution_ns": 2503489635,
+              "notification_drain_ns": 20889777,
+              "orders_per_second": 3994.4243667699466,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 10000,
+                  "ns": 2507571
+                },
+                "heappop": {
+                  "calls": 10000,
+                  "ns": 33720429
+                },
+                "get_db_connection": {
+                  "calls": 20000,
+                  "ns": 446081894
+                },
+                "is_order_active": {
+                  "calls": 10000,
+                  "ns": 810076661
+                },
+                "sqlite_commit": {
+                  "calls": 10000,
+                  "ns": 193701332
+                },
+                "execute_trade_db": {
+                  "calls": 10000,
+                  "ns": 1562719392
+                },
+                "ws_send_to_user": {
+                  "calls": 20000,
+                  "ns": 10785555
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "stop",
+          "notification_mode": "no-clients",
+          "size": 10000,
+          "median_orders_per_second": 4256.918975168143,
+          "trials": [
+            {
+              "completed": 10000,
+              "execution_ns": 2481142182,
+              "notification_drain_ns": 9897512,
+              "orders_per_second": 4030.4018336987024,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2194823203,
+              "notification_drain_ns": 8435769,
+              "orders_per_second": 4556.175634707831,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2386817079,
+              "notification_drain_ns": 9187391,
+              "orders_per_second": 4189.68009236371,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2349116828,
+              "notification_drain_ns": 7995998,
+              "orders_per_second": 4256.918975168143,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2284976418,
+              "notification_drain_ns": 9269604,
+              "orders_per_second": 4376.412780991773,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 10000,
+              "execution_ns": 2556125855,
+              "notification_drain_ns": 17946948,
+              "orders_per_second": 3912.170435755011,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 10000,
+                  "ns": 2054415
+                },
+                "heappop": {
+                  "calls": 10000,
+                  "ns": 21779434
+                },
+                "get_db_connection": {
+                  "calls": 20000,
+                  "ns": 462536855
+                },
+                "is_order_active": {
+                  "calls": 10000,
+                  "ns": 826701270
+                },
+                "sqlite_commit": {
+                  "calls": 10000,
+                  "ns": 184512016
+                },
+                "execute_trade_db": {
+                  "calls": 10000,
+                  "ns": 1607136542
+                },
+                "ws_send_to_user": {
+                  "calls": 20000,
+                  "ns": 11187602
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "no-clients",
+          "size": 10000,
+          "median_orders_per_second": 4429.649531165605,
+          "trials": [
+            {
+              "completed": 10000,
+              "execution_ns": 2205609885,
+              "notification_drain_ns": 9472961,
+              "orders_per_second": 4533.893354399796,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2288518776,
+              "notification_drain_ns": 8737885,
+              "orders_per_second": 4369.6386085494805,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2436102303,
+              "notification_drain_ns": 9043949,
+              "orders_per_second": 4104.917920600152,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2257514941,
+              "notification_drain_ns": 8235377,
+              "orders_per_second": 4429.649531165605,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2172797496,
+              "notification_drain_ns": 8206612,
+              "orders_per_second": 4602.361710380027,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 10000,
+              "execution_ns": 2275550745,
+              "notification_drain_ns": 14931863,
+              "orders_per_second": 4394.540540118784,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 10000,
+                  "ns": 2049470
+                },
+                "heappop": {
+                  "calls": 10000,
+                  "ns": 19046969
+                },
+                "get_db_connection": {
+                  "calls": 20000,
+                  "ns": 411860256
+                },
+                "is_order_active": {
+                  "calls": 10000,
+                  "ns": 751939446
+                },
+                "sqlite_commit": {
+                  "calls": 10000,
+                  "ns": 165815182
+                },
+                "execute_trade_db": {
+                  "calls": 10000,
+                  "ns": 1415767662
+                },
+                "ws_send_to_user": {
+                  "calls": 20000,
+                  "ns": 9885592
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "asgi-sink",
+          "size": 10000,
+          "median_orders_per_second": 4473.257395142828,
+          "trials": [
+            {
+              "completed": 10000,
+              "execution_ns": 2196378954,
+              "notification_drain_ns": 16973704,
+              "orders_per_second": 4552.948379781279,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2202734191,
+              "notification_drain_ns": 17324936,
+              "orders_per_second": 4539.812402630472,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2239023668,
+              "notification_drain_ns": 16506139,
+              "orders_per_second": 4466.23237749535,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2235507398,
+              "notification_drain_ns": 16949779,
+              "orders_per_second": 4473.257395142828,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 2293986591,
+              "notification_drain_ns": 16521442,
+              "orders_per_second": 4359.223388328864,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 10000,
+              "execution_ns": 2496156860,
+              "notification_drain_ns": 22549068,
+              "orders_per_second": 4006.1584911775135,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 10000,
+                  "ns": 2155226
+                },
+                "heappop": {
+                  "calls": 10000,
+                  "ns": 21789647
+                },
+                "get_db_connection": {
+                  "calls": 20000,
+                  "ns": 447528355
+                },
+                "is_order_active": {
+                  "calls": 10000,
+                  "ns": 808478364
+                },
+                "sqlite_commit": {
+                  "calls": 10000,
+                  "ns": 182846135
+                },
+                "execute_trade_db": {
+                  "calls": 10000,
+                  "ns": 1550957898
+                },
+                "ws_send_to_user": {
+                  "calls": 20000,
+                  "ns": 37963700
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "limit",
+          "notification_mode": "no-clients",
+          "size": 50000,
+          "median_orders_per_second": 4310.726085295449,
+          "trials": [
+            {
+              "completed": 50000,
+              "execution_ns": 11595362078,
+              "notification_drain_ns": 41198149,
+              "orders_per_second": 4312.068882684182,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11598974050,
+              "notification_drain_ns": 40998214,
+              "orders_per_second": 4310.726085295449,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11515613542,
+              "notification_drain_ns": 43155599,
+              "orders_per_second": 4341.931050190153,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 12675721758,
+              "notification_drain_ns": 42332427,
+              "orders_per_second": 3944.5485594099296,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 12321118609,
+              "notification_drain_ns": 43673842,
+              "orders_per_second": 4058.0731008852836,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 50000,
+              "execution_ns": 13210850676,
+              "notification_drain_ns": 91625249,
+              "orders_per_second": 3784.767629751082,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 50000,
+                  "ns": 16183412
+                },
+                "heappop": {
+                  "calls": 50000,
+                  "ns": 176576638
+                },
+                "get_db_connection": {
+                  "calls": 100000,
+                  "ns": 2277837953
+                },
+                "is_order_active": {
+                  "calls": 50000,
+                  "ns": 4174201094
+                },
+                "sqlite_commit": {
+                  "calls": 50000,
+                  "ns": 1059145361
+                },
+                "execute_trade_db": {
+                  "calls": 50000,
+                  "ns": 8361210410
+                },
+                "ws_send_to_user": {
+                  "calls": 100000,
+                  "ns": 57011898
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "stop",
+          "notification_mode": "no-clients",
+          "size": 50000,
+          "median_orders_per_second": 4232.068285354871,
+          "trials": [
+            {
+              "completed": 50000,
+              "execution_ns": 11765935477,
+              "notification_drain_ns": 41298912,
+              "orders_per_second": 4249.555855353769,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11814554168,
+              "notification_drain_ns": 49260318,
+              "orders_per_second": 4232.068285354871,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11943079324,
+              "notification_drain_ns": 41621893,
+              "orders_per_second": 4186.524986024618,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11685339945,
+              "notification_drain_ns": 41593026,
+              "orders_per_second": 4278.865675738799,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11899953308,
+              "notification_drain_ns": 46486938,
+              "orders_per_second": 4201.697158457456,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 50000,
+              "execution_ns": 13588148434,
+              "notification_drain_ns": 80766961,
+              "orders_per_second": 3679.6772012654037,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 50000,
+                  "ns": 16321434
+                },
+                "heappop": {
+                  "calls": 50000,
+                  "ns": 194381940
+                },
+                "get_db_connection": {
+                  "calls": 100000,
+                  "ns": 2330707366
+                },
+                "is_order_active": {
+                  "calls": 50000,
+                  "ns": 4258600567
+                },
+                "sqlite_commit": {
+                  "calls": 50000,
+                  "ns": 1054714571
+                },
+                "execute_trade_db": {
+                  "calls": 50000,
+                  "ns": 8618281874
+                },
+                "ws_send_to_user": {
+                  "calls": 100000,
+                  "ns": 55638952
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "no-clients",
+          "size": 50000,
+          "median_orders_per_second": 4217.302204634033,
+          "trials": [
+            {
+              "completed": 50000,
+              "execution_ns": 11703377357,
+              "notification_drain_ns": 42901182,
+              "orders_per_second": 4272.271026969331,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11975971609,
+              "notification_drain_ns": 50103803,
+              "orders_per_second": 4175.026597626932,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 12303620949,
+              "notification_drain_ns": 41174057,
+              "orders_per_second": 4063.8443111386528,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11657846168,
+              "notification_drain_ns": 41461828,
+              "orders_per_second": 4288.956920468433,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 50000,
+              "execution_ns": 11855920580,
+              "notification_drain_ns": 43913454,
+              "orders_per_second": 4217.302204634033,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 50000,
+              "execution_ns": 12691607772,
+              "notification_drain_ns": 79588064,
+              "orders_per_second": 3939.6111901842028,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 50000,
+                  "ns": 15167023
+                },
+                "heappop": {
+                  "calls": 50000,
+                  "ns": 171583885
+                },
+                "get_db_connection": {
+                  "calls": 100000,
+                  "ns": 2283476031
+                },
+                "is_order_active": {
+                  "calls": 50000,
+                  "ns": 3989550005
+                },
+                "sqlite_commit": {
+                  "calls": 50000,
+                  "ns": 989526984
+                },
+                "execute_trade_db": {
+                  "calls": 50000,
+                  "ns": 8055059779
+                },
+                "ws_send_to_user": {
+                  "calls": 100000,
+                  "ns": 52802510
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "ext4": {
+      "environment": {
+        "python": "3.12.14",
+        "sqlite": "3.53.1",
+        "fastapi": "0.141.1",
+        "starlette": "1.6.0",
+        "pydantic": "2.13.4",
+        "os": "Linux-6.18.57-x86_64-with-glibc2.41",
+        "visible_logical_cpus": 9,
+        "db_parent": "repository working directory"
+      },
+      "scenarios": [
+        {
+          "workload": "mixed",
+          "notification_mode": "no-clients",
+          "size": 100,
+          "median_orders_per_second": 444.95471059625027,
+          "trials": [
+            {
+              "completed": 100,
+              "execution_ns": 224741974,
+              "notification_drain_ns": 133428,
+              "orders_per_second": 444.95471059625027,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 234147707,
+              "notification_drain_ns": 120879,
+              "orders_per_second": 427.0808426067568,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 270211516,
+              "notification_drain_ns": 114790,
+              "orders_per_second": 370.08045208554324,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 220066536,
+              "notification_drain_ns": 111586,
+              "orders_per_second": 454.40802503475584,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 100,
+              "execution_ns": 218568260,
+              "notification_drain_ns": 107690,
+              "orders_per_second": 457.52297245720854,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 100,
+              "execution_ns": 221488670,
+              "notification_drain_ns": 189842,
+              "orders_per_second": 451.490362915629,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 100,
+                  "ns": 59218
+                },
+                "heappop": {
+                  "calls": 100,
+                  "ns": 103493
+                },
+                "get_db_connection": {
+                  "calls": 200,
+                  "ns": 6937927
+                },
+                "is_order_active": {
+                  "calls": 100,
+                  "ns": 11730010
+                },
+                "sqlite_commit": {
+                  "calls": 100,
+                  "ns": 189054260
+                },
+                "execute_trade_db": {
+                  "calls": 100,
+                  "ns": 207822826
+                },
+                "ws_send_to_user": {
+                  "calls": 200,
+                  "ns": 139456
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "no-clients",
+          "size": 1000,
+          "median_orders_per_second": 645.123846085927,
+          "trials": [
+            {
+              "completed": 1000,
+              "execution_ns": 2296777780,
+              "notification_drain_ns": 839207,
+              "orders_per_second": 435.3925785541168,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 1921952782,
+              "notification_drain_ns": 869462,
+              "orders_per_second": 520.3041455364953,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 1550089965,
+              "notification_drain_ns": 856022,
+              "orders_per_second": 645.123846085927,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 1535438073,
+              "notification_drain_ns": 826478,
+              "orders_per_second": 651.2799295422968,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 1000,
+              "execution_ns": 1461639029,
+              "notification_drain_ns": 907989,
+              "orders_per_second": 684.1634494969414,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 1000,
+              "execution_ns": 1513713769,
+              "notification_drain_ns": 1600208,
+              "orders_per_second": 660.6268770750675,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 1000,
+                  "ns": 209298
+                },
+                "heappop": {
+                  "calls": 1000,
+                  "ns": 1642944
+                },
+                "get_db_connection": {
+                  "calls": 2000,
+                  "ns": 67002275
+                },
+                "is_order_active": {
+                  "calls": 1000,
+                  "ns": 110369952
+                },
+                "sqlite_commit": {
+                  "calls": 1000,
+                  "ns": 1204996174
+                },
+                "execute_trade_db": {
+                  "calls": 1000,
+                  "ns": 1384039417
+                },
+                "ws_send_to_user": {
+                  "calls": 2000,
+                  "ns": 1507783
+                }
+              }
+            }
+          ]
+        },
+        {
+          "workload": "mixed",
+          "notification_mode": "no-clients",
+          "size": 10000,
+          "median_orders_per_second": 686.6465146900949,
+          "trials": [
+            {
+              "completed": 10000,
+              "execution_ns": 15428099077,
+              "notification_drain_ns": 7152749,
+              "orders_per_second": 648.1679920572888,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 14241972912,
+              "notification_drain_ns": 7251255,
+              "orders_per_second": 702.149910113521,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 14563534200,
+              "notification_drain_ns": 8447873,
+              "orders_per_second": 686.6465146900949,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 14748005974,
+              "notification_drain_ns": 7027472,
+              "orders_per_second": 678.0577671062449,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            },
+            {
+              "completed": 10000,
+              "execution_ns": 13661933765,
+              "notification_drain_ns": 8343476,
+              "orders_per_second": 731.9608023293619,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {}
+            }
+          ],
+          "profiles": [
+            {
+              "completed": 10000,
+              "execution_ns": 13338951454,
+              "notification_drain_ns": 18365145,
+              "orders_per_second": 749.6841138140032,
+              "sqlite_pragmas": {
+                "journal_mode": "delete",
+                "synchronous": 2,
+                "page_size": 4096,
+                "foreign_keys": 0
+              },
+              "components": {
+                "heappush": {
+                  "calls": 10000,
+                  "ns": 1981421
+                },
+                "heappop": {
+                  "calls": 10000,
+                  "ns": 31479254
+                },
+                "get_db_connection": {
+                  "calls": 20000,
+                  "ns": 617240393
+                },
+                "is_order_active": {
+                  "calls": 10000,
+                  "ns": 1066667686
+                },
+                "sqlite_commit": {
+                  "calls": 10000,
+                  "ns": 10344121160
+                },
+                "execute_trade_db": {
+                  "calls": 10000,
+                  "ns": 12073110220
+                },
+                "ws_send_to_user": {
+                  "calls": 20000,
+                  "ns": 15293325
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
