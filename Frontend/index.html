@@ -544,7 +544,7 @@
     .js-3d #crypsim-3d {opacity:1}
     .js-3d .global-starfield {opacity:0}
     .js-3d .universe {position:relative;z-index:2;background:transparent}
-    .js-3d .hero-journey {height:370svh;min-height:0}
+    .js-3d .hero-journey {height:280svh;min-height:0}
     .js-3d .hero-journey>.scene {
       position:sticky;top:0;height:100svh;min-height:0;max-height:none;
       overflow:hidden;isolation:isolate;
@@ -625,7 +625,7 @@
     .js-3d .closing-section {background:rgba(0,0,0,.78)}
     .js-3d .site-footer {background:rgba(0,0,0,.83)}
     @media(max-width:700px) {
-      .js-3d .hero-journey {height:335svh}
+      .js-3d .hero-journey {height:250svh}
       .js-3d .journey-info .tagline-panel,.js-3d .journey-info .balance-panel {padding:82px 21px 40px}
       .js-3d .journey-info .tagline-panel h2 {font-size:clamp(40px,9.5vw,64px)}
       .js-3d .journey-info .balance-panel .capital-highlight strong {font-size:clamp(56px,12vw,94px)}
@@ -704,6 +704,106 @@
   </style>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<style>
+/* Landing page interactions */
+.topbar {background:linear-gradient(#060503c9,#06050375);backdrop-filter:blur(14px);border-radius:0 0 20px 20px}
+.links a {font-size:14px}
+.links.open {background:#17120ff5;border-color:#634839}
+.brand img,.terminal-brand img,.portfolio-preview img {filter:grayscale(1) sepia(1) saturate(3) brightness(1.5)}
+.js-3d .scene .journey-info::before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#000e 0%,#000b 36%,transparent 75%);opacity:var(--shade,0)}
+.scene .float-card {background:linear-gradient(140deg,#2b211be8,#14110fef);border-color:#eec19230;transition:translate .25s,border-color .25s}
+.cover-link {position:absolute;inset:0;border-radius:inherit}
+.scene .float-card:hover {translate:0 -5px;border-color:#ebd3a285}
+.hero-corner-note p,.feature-row p,.portfolio-copy p,.faq-list details p {color:#c5bfba}
+.hero-corner-note .try-demo {pointer-events:auto;align-self:flex-start;margin-top:4px;padding:10px 18px;font-size:13px;background:#f4d6a8}
+@media(min-width:701px){
+ .hero-corner-note h1 {font-size:clamp(28px,3.1vw,46px)}
+ .scene .float-card {width:clamp(170px,15vw,215px)}
+ .scene .card-left {top:clamp(108px,calc(100% - 420px),57%);left:14%}
+ .scene .card-right {right:14%}
+ .hero-corner-note {bottom:25px}
+}
+@media(max-width:700px){
+ .hero-journey .scene .float-card {top:clamp(75px,11svh,100px)}
+ .hero-corner-note {gap:6px;bottom:15px}
+ .hero-corner-note .try-demo {padding:9px 14px;margin:0}
+}
+@media(max-height:705px) and (max-width:700px){
+ .hero-corner-note .corner-eyebrow {display:none}
+ .hero-corner-note p {font-size:11px;line-height:1.4}
+ .hero-journey .scene .float-card {top:70px;min-height:76px;padding:8px}
+}
+.terminal-outer,.portfolio-preview,#example {font-variant-numeric:tabular-nums}
+:where(.terminal-outer button,.feature-arrow,#legend button) {font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.terminal-outer button:focus-visible,.feature-arrow:focus-visible,#legend button:focus-visible {outline:2px solid #edbd82;outline-offset:2px}
+.terminal-outer .terminal-ticker {gap:clamp(8px,2vw,24px);padding:0 13px}
+.terminal-ticker button,.chart-periods button {padding:9px 6px;font-weight:600}
+.terminal-ticker button[aria-pressed=true],.chart-periods button[aria-pressed=true] {color:#ffd89f;background:#442c1b;border-radius:6px}
+.chart-topline {flex-wrap:wrap}
+#historical {position:absolute;top:0;z-index:2;transform:translateX(-50%);pointer-events:none;background:#352417;color:#ffe6c6;font-size:12px;padding:6px 9px;border-radius:5px}
+#quote {font-size:16px;color:#f2c996}
+.chart-svg {cursor:crosshair;touch-action:pan-y}
+#order {font-size:13px;color:#dbd4cb;min-width:0;margin:0}
+#order .order-heading,.estimate {display:flex;justify-content:space-between;align-items:center}
+#restart,#available,#receipt,.terminal-footer a {font-size:12px;color:#e6c99d;letter-spacing:0}
+#receipt {min-height:32px}
+.buy-sell-preview button {padding:10px;border-radius:6px}
+.buy-sell-preview button[aria-pressed=true],#order .demo-order-cta {background:#345f47;color:#f1fff6}
+#order.sell :is(.demo-order-cta,button[aria-pressed=true]) {background:#873d34;color:white}
+#order .demo-order-cta {padding:14px 8px;font-weight:600;transition:filter .18s}
+#order .demo-order-cta:hover {filter:brightness(1.28)}
+#order .demo-order-cta:active {scale:.98}
+#quantity {width:100%;min-width:0;background:transparent;color:white;border:0;font:inherit;font-size:16px}
+#order .preview-field>span {font-size:12px}
+.terminal-footer {justify-content:flex-start;flex-wrap:wrap;height:auto;min-height:42px;padding:10px 16px}
+.terminal-footer a {margin-left:auto}
+.feature-layout {display:grid;grid-template-columns:1.1fr 1fr;gap:6%;align-items:center}
+.feature-row {position:relative;grid-template-columns:32px 1fr 24px;cursor:pointer;padding:24px 0}
+.feature-arrow {color:#d5ad7a;font-size:23px}
+.feature-arrow::after {content:"";position:absolute;inset:0}
+.feature-row:has([aria-pressed=true]) h3 {color:#f2c992}
+#example,.portfolio-grid .portfolio-preview {background:linear-gradient(145deg,#221b16,#110f0d);border:1px solid #f7c99630;border-radius:18px}
+#example {padding:clamp(20px,3vw,42px);min-width:0;min-height:320px}
+#example small {display:block;color:#edc793;font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:21px}
+#example>div {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff15;padding:15px 0;font-size:14px}
+#example strong {font-size:30px}
+#example .stack {height:15px;padding:0;border-radius:5px;overflow:hidden;margin:20px 0}
+.stack i {height:100%}
+.spark {display:flex;align-items:center;gap:3px;height:28px}
+.spark i {background:#d69957;width:3px;border-radius:2px}
+.portfolio-graphic .ring-graphic {background:none;box-shadow:none;position:relative}
+.ring-graphic::after,.portfolio-metric i {display:none}
+.ring-graphic svg {width:100%;height:100%;rotate:-90deg;display:block}
+.ring-graphic circle {transition:stroke-width .2s}
+.ring-center {pointer-events:none}
+.ring-center::after {content:attr(data-value);position:absolute;top:52%;font-size:12px;font-weight:600}
+.ring-center span,.portfolio-metric>span {color:#d2bda7}
+.ring-center strong {font-size:12px;letter-spacing:0}
+#legend {flex-wrap:wrap;justify-content:flex-start;font-size:12px;gap:14px}
+.closing-section .closing-glow {background:radial-gradient(ellipse,#b75b2440,transparent 67%)}
+@media(max-width:820px){
+ .feature-layout {grid-template-columns:1fr;gap:24px}
+ .feature-row {grid-template-columns:27px 1fr 20px;gap:8px}
+ #example {min-height:300px}
+ .terminal-outer .terminal-ticker {gap:2px;justify-content:space-between;padding:0 6px}
+ .terminal-ticker button {padding:10px 4px;font-size:10px}
+ .portfolio-metric strong {font-size:14px}
+}
+@keyframes appear {from{opacity:0;transform:translateY(6px)}}
+@keyframes fillRing {from{stroke-dasharray:0 100}}
+@keyframes grow {from{scale:0 1}}
+@keyframes pulseBar {to{scale:1 .55}}
+@media(prefers-reduced-motion:no-preference){
+ .start,.pill {transition:translate .2s,background .2s,transform .2s}
+ #example>div {animation:appear .36s backwards}
+ .spark i {animation:pulseBar 1s ease-in-out infinite alternate}
+ .spark i:nth-child(odd){animation-delay:-.55s}
+ .stack {animation:grow .55s;transform-origin:left}
+ .portfolio-preview.in-view .ring-graphic svg.enter circle {animation:fillRing .85s ease-out}
+ .faq-list details::details-content {display:block;height:0;overflow:hidden;transition:height .28s,content-visibility .28s allow-discrete;interpolate-size:allow-keywords}
+ .faq-list details[open]::details-content {height:auto}
+}
+</style>
 </head>
 <body>
   <div class="global-starfield" aria-hidden="true">
@@ -720,7 +820,7 @@
         <a class="brand" href="./index.html" aria-label="CrypSim home"><img src="./img/favicon.png" width="31" height="31" alt=""><span>CrypSim</span></a>
         <nav class="links" id="navLinks" aria-label="Main navigation">
           <a href="#about">About</a>
-          <a href="#platform">Features <span aria-hidden="true">⌄</span></a>
+          <a href="#features">Features</a>
           <a href="https://github.com/karanw330/CrypSim#readme" rel="noopener noreferrer" target="_blank">Docs</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -734,7 +834,7 @@
       </header>
       <!-- WebGL particle orb renders in the fixed Three.js canvas.
            Hero messaging has been moved below the orb, not layered across it. -->
-      <div class="float-card card-left">
+      <div class="float-card card-left"><a class="cover-link" aria-label="Explore market data" href="#platform"></a>
         <div class="card-head"><span>Market data</span><span class="round-arrow" aria-hidden="true">↗</span></div>
         <div class="card-text">Real-time crypto<br>market prices</div>
         <span class="card-sub">Six supported assets</span>
@@ -742,9 +842,10 @@
       <div class="hero-corner-note">
         <span class="corner-eyebrow">LEARN BY DOING</span>
         <h1>Trade Crypto<br>Without <span class="accent">Risk.</span></h1>
-        <p>Use virtual funds, access live market prices, place simulated trades and track your portfolio — all in one place.</p>
+        <p>Practice trading with $100,000 in virtual funds. Sign up for live market prices.</p>
+        <a class="start try-demo" href="#platform">Try the demo <span aria-hidden="true">↓</span></a>
       </div>
-      <div class="float-card card-right">
+      <div class="float-card card-right"><a class="cover-link" aria-label="See the sample portfolio" href="#portfolio"></a>
         <div class="card-head"><span>Practice trading</span><span class="round-arrow" aria-hidden="true">↗</span></div>
         <div class="card-bottom"><span class="percent">100%</span><span class="card-sub">Virtual funds</span></div>
         <div class="mini-progress" aria-hidden="true"></div>
@@ -781,42 +882,41 @@
             <div class="terminal-brand"><img src="./img/favicon.png" alt="" width="21" height="21"><span>CrypSim</span><span class="terminal-divider"></span><span class="terminal-muted">Trading terminal</span></div>
             <div class="terminal-window-actions" aria-hidden="true"><i></i><i></i><i></i></div>
           </div>
-          <div class="terminal-ticker" aria-hidden="true">
-            <span class="ticker-current"><b>BTC</b> Bitcoin <span class="ticker-chevron">⌄</span></span>
-            <span>ETH</span><span>SOL</span><span>BNB</span><span>XRP</span><span>DOGE</span>
-            <span class="ticker-note">6 supported cryptocurrencies</span>
-          </div>
+          <div class="terminal-ticker" role="group" aria-label="Demo asset"></div>
           <div class="terminal-content">
             <div class="terminal-chart-side">
               <div class="chart-topline">
-                <div><span class="chart-label">BTC / USD</span><span class="chart-minor">Market overview</span></div>
-                <div class="chart-periods" aria-hidden="true"><span>1H</span><span class="period-selected">1D</span><span>1W</span><span>1M</span></div>
+                <div><span class="chart-label"></span><strong id="quote"></strong></div>
+                <div class="chart-periods" role="group" aria-label="Chart range"></div>
               </div>
               <div class="chart-viewport">
                 <div class="chart-watermark" aria-hidden="true">BTC</div>
-                <svg class="chart-svg" viewBox="0 0 720 318" preserveAspectRatio="none" role="img" aria-label="Illustrative Bitcoin chart showing fluctuations in a simulated trading interface">
-                  <defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c16b27" stop-opacity=".22"/><stop offset="100%" stop-color="#c16b27" stop-opacity="0"/></linearGradient><linearGradient id="chartStroke" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#c16b27"/><stop offset="100%" stop-color="#ebd3a2"/></linearGradient></defs>
-                  <g stroke="#ffffff" stroke-opacity=".07" stroke-width="1"><path d="M0 48H720M0 110H720M0 172H720M0 234H720M0 296H720"/><path d="M90 0V318M225 0V318M360 0V318M495 0V318M630 0V318"/></g>
-                  <path d="M0 227 C20 218 30 227 46 211 S78 175 96 191 S119 220 144 186 S179 170 197 191 S228 148 252 165 S285 198 310 158 S344 134 368 144 S398 123 422 138 S454 102 474 120 S502 144 525 107 S563 92 587 103 S618 66 638 84 S681 68 720 40 V318H0Z" fill="url(#chartFill)"/>
-                  <path d="M0 227 C20 218 30 227 46 211 S78 175 96 191 S119 220 144 186 S179 170 197 191 S228 148 252 165 S285 198 310 158 S344 134 368 144 S398 123 422 138 S454 102 474 120 S502 144 525 107 S563 92 587 103 S618 66 638 84 S681 68 720 40" fill="none" stroke="url(#chartStroke)" stroke-width="3.4" stroke-linecap="round"/>
-                  <circle cx="720" cy="40" r="6" fill="#ebd3a2"/><circle cx="720" cy="40" r="13" fill="#ebd3a2" fill-opacity=".13"/>
+                <svg class="chart-svg" viewBox="0 0 720 318" preserveAspectRatio="none" role="img" aria-label="Sample price history">
+                  <defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#df944a" stop-opacity=".32"/><stop offset="100%" stop-color="#c16b27" stop-opacity="0"/></linearGradient></defs>
+                  <path stroke="#ffffff15" d="M0 48H720M0 110H720M0 172H720M0 234H720M0 296H720 M90 0V318M225 0V318M360 0V318M495 0V318M630 0V318"/>
+                  <path id="area" fill="url(#chartFill)"/>
+                  <path id="trace" pathLength="1" stroke="#ecae66" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+                  <g id="cursor" visibility="hidden">
+                    <path stroke="#f2d6b2" stroke-dasharray="5 5"/>
+                    <circle r="6" fill="#ffcf88"/>
+                  </g>
                 </svg>
-                <span class="chart-time time-start">09:00</span><span class="chart-time time-mid">12:00</span><span class="chart-time time-end">18:00</span>
+                <span id="historical" hidden></span><span class="chart-time time-start"></span><span class="chart-time time-end">Now</span>
               </div>
             </div>
-            <div class="terminal-order-side">
-              <p class="order-heading">Quick Order <span class="order-dots" aria-hidden="true">···</span></p>
-              <div class="buy-sell-preview"><span class="buy-selected">Buy</span><span>Sell</span></div>
-              <div class="preview-field"><span>Order type</span><div>Market <span>⌄</span></div></div>
-              <div class="preview-field"><span>Quantity</span><div class="field-ghost">Enter quantity <span>BTC</span></div></div>
-              <div class="preview-field"><span>Estimated total</span><div class="field-ghost">— <span>USD</span></div></div>
-              <span class="demo-order-cta">Place Buy Order</span>
-              <div class="preview-disclaimer">Preview only · No orders placed</div>
-            </div>
+            <form class="terminal-order-side" id="order">
+              <p class="order-heading">Market order <button type="button" id="restart">Reset demo</button></p>
+              <div class="buy-sell-preview" role="group" aria-label="Order side"></div>
+              <span id="available"></span>
+              <label class="preview-field"><span>Quantity</span><div><input id="quantity" inputmode="decimal" autocomplete="off" value="0.01" aria-label="Order quantity"><span id="unit"></span></div></label>
+              <div class="estimate">Estimated total <output id="total"></output></div>
+              <button class="demo-order-cta"></button>
+              <div id="receipt" role="status"></div>
+            </form>
           </div>
-          <div class="terminal-footer"><span class="terminal-status-dot"></span> SIMULATED TRADING ENVIRONMENT <span class="terminal-footer-right">Interface illustration · based on CrypSim</span></div>
+          <div class="terminal-footer"><span class="terminal-status-dot"></span> DEMO · SIMULATED PRICES <a href="#portfolio">View portfolio ↓</a></div>
         </div>
-        <p class="showcase-footnote reveal">An illustrative preview of CrypSim's existing terminal controls—not a live account or live price feed.</p>
+        <p class="showcase-footnote reveal">Try a market order with a $100,000 sample portfolio of cash, BTC, ETH and SOL. Trades stay on this page and reset on reload.</p>
       </div>
     </section>
 
@@ -826,15 +926,16 @@
           <p class="kicker"><span class="kicker-line"></span> WHAT YOU CAN DO</p>
           <h2 id="features-title">Tools to trade.<br><span class="soft-type">Space to learn.</span></h2>
         </div>
-        <div class="feature-rows">
-          <div class="feature-row reveal"><span class="feature-count">01</span><div><h3>Real-time market data</h3><p>Keep up with Bitcoin, Ethereum, Solana, BNB, XRP and Dogecoin using live price information and trading charts.</p></div><span class="feature-arrow" aria-hidden="true">↗</span></div>
-          <div class="feature-row reveal"><span class="feature-count">02</span><div><h3>Four order types</h3><p>Practice market, limit, stop-limit and stop-loss orders. Manage pending orders and review your trades.</p></div><span class="feature-arrow" aria-hidden="true">↗</span></div>
-          <div class="feature-row reveal"><span class="feature-count">03</span><div><h3>A portfolio of your own</h3><p>Follow your holdings, cash balance, allocation and profit or loss as you make simulated decisions.</p></div><span class="feature-arrow" aria-hidden="true">↗</span></div>
+        <div class="feature-layout"><div class="feature-rows">
+          <div class="feature-row reveal"><span class="feature-count">01</span><div><h3>Real-time market data</h3><p>Keep up with Bitcoin, Ethereum, Solana, BNB, XRP and Dogecoin using live price information and trading charts.</p></div><button class="feature-arrow" aria-label="Market prices" aria-controls="example">→</button></div>
+          <div class="feature-row reveal"><span class="feature-count">02</span><div><h3>Four order types</h3><p>Practice market, limit, stop-limit and stop-loss orders. Manage pending orders and review your trades.</p></div><button class="feature-arrow" aria-label="Order types" aria-controls="example">→</button></div>
+          <div class="feature-row reveal"><span class="feature-count">03</span><div><h3>A portfolio of your own</h3><p>Follow your holdings, cash balance, allocation and profit or loss as you make simulated decisions.</p></div><button class="feature-arrow" aria-label="Portfolio allocation" aria-controls="example">→</button></div>
         </div>
+        <div id="example" class="reveal"></div></div>
       </div>
     </section>
 
-    <section class="story-section portfolio-section" aria-labelledby="portfolio-title">
+    <section id="portfolio" class="story-section portfolio-section" aria-labelledby="portfolio-title">
       <div class="story-container portfolio-grid">
         <div class="portfolio-copy reveal">
           <p class="kicker"><span class="kicker-line"></span> YOUR PORTFOLIO</p>
@@ -845,14 +946,17 @@
         <div class="portfolio-preview reveal" aria-label="Illustration of CrypSim's portfolio information">
           <div class="portfolio-preview-top"><span><img src="./img/favicon.png" alt="" width="23" height="23"> Portfolio overview</span><span class="preview-pill">SIMULATION</span></div>
           <div class="portfolio-preview-content">
-            <div class="portfolio-graphic"><div class="ring-graphic" aria-hidden="true"><div class="ring-center"><span>YOUR</span><strong>PORTFOLIO</strong></div></div></div>
+            <div class="portfolio-graphic">
+              <div class="ring-graphic"><svg viewBox="0 0 100 100" aria-label="Sample portfolio allocation"></svg>
+              <div class="ring-center"><span>TOTAL VALUE</span><strong id="equity"></strong></div></div>
+            </div>
             <div class="portfolio-preview-metrics">
-              <div class="portfolio-metric"><span>Cash balance</span><strong>Available</strong><i></i></div>
-              <div class="portfolio-metric"><span>Your holdings</span><strong>Tracked</strong><i></i></div>
-              <div class="portfolio-metric"><span>Trading history</span><strong>Recorded</strong><i></i></div>
+              <div class="portfolio-metric"><span>Cash balance</span><strong id="cash"></strong></div>
+              <div class="portfolio-metric"><span>Holdings</span><strong id="holdings"></strong></div>
+              <div class="portfolio-metric"><span>Demo profit / loss</span><strong id="profit"></strong></div>
             </div>
           </div>
-          <div class="portfolio-preview-bottom"><span>BTC · ETH · SOL · BNB · XRP · DOGE</span><span>Interface concept</span></div>
+          <div class="portfolio-preview-bottom" id="legend"></div>
         </div>
       </div>
     </section>
@@ -901,7 +1005,7 @@
         const scene=new THREE.Scene();
         scene.background=new THREE.Color(0x000000);
         const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
-        const startZ=()=>Math.max(4.2,3.05/camera.aspect); // Keep the approved orb; frame it fully within CrypSim's headline layout.
+        const startZ=()=>Math.max(4.2,(innerWidth<700?3.65:3.05)/camera.aspect); // Keep the approved orb; frame it fully within CrypSim's headline layout.
         const cameraStartY=innerWidth<700?-.20:.17;
         const orbStartX=innerWidth<700?0:(innerWidth<1100?.29:.18);
         camera.position.set(0,cameraStartY,startZ());
@@ -1076,6 +1180,7 @@
             scrub:true, // Exact scroll progress: no catch-up delay on fast swipes.
             invalidateOnRefresh:true,
             onUpdate:self=>{
+              hero.style.setProperty('--shade', String(Math.min(1,self.progress*2.3)));
               panels[0].setAttribute('aria-hidden',self.progress<.56||self.progress>.81?'true':'false');
               panels[1].setAttribute('aria-hidden',self.progress<.78?'true':'false');
             }
@@ -1190,5 +1295,244 @@
 
     })();
   </script>
+<script>
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const all = selector => [...document.querySelectorAll(selector)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const currency = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  const usd = cents => currency.format(cents/100);
+  const colors = ['#edd5a6','#e58d45','#b35b27','#bBA298','#ad815d','#997782','#909689'];
+  const symbols = ['BTC','ETH','SOL','BNB','XRP','DOGE'];
+  const base = [8000000,300000,10000,63000,240,18]; // cents
+  const start = 10000000;
+  const scale = 1000000; // integer millionths of a coin
+  const ranges = ['1H','1D','1W','1M'];
+  let asset=0, side=0, range=1, tick=0, cash, positions, prices, points;
+  const qty = $('#quantity');
+  const receipt = $('#receipt');
+  const units = n => Number((n/scale).toFixed(6));
+  function choices(selector, labels, select) {
+    const box=$(selector);
+    labels.forEach((text,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=text;
+      button.onclick=()=>select(i);
+      box.append(button);
+    });
+    return active=>[...box.children].forEach((el,i)=>el.setAttribute('aria-pressed',i===active));
+  }
+  const pickAsset=choices('.terminal-ticker',symbols,i=>{
+    asset=i;
+    qty.value=['0.01','0.1','1','1','10','100'][i];
+    receipt.textContent='';
+    render(true);
+  });
+  const pickRange=choices('.chart-periods',ranges,i=>{range=i;chart(true)});
+  const pickSide=choices('.buy-sell-preview',['Buy','Sell'],i=>{side=i;receipt.textContent='';ticket()});
+  const svg=$('.chart-svg');
+  function chart(draw) {
+    pickRange(range);
+    const price=prices[asset];
+    const amplitude=[.006,.025,.06,.12][range];
+    // Each series ends at the same current demo quote.
+    const wave=i=>Math.sin(i*.18+asset+range)+.5*Math.cos(i*.41+range)+
+      .21*Math.sin(i*1.78+asset)+i*(asset%2?-.019:.026)+Math.sin(tick*.35)*(i/120)**10;
+    const values=Array.from({length:121},(_,i)=>price*(1+amplitude*(wave(i)-wave(120))));
+    const low=Math.min(...values), high=Math.max(...values);
+    points=values.map((v,i)=>({x:i*6,y:288-260*(v-low)/(high-low),v}));
+    const path=points.map((p,i)=>(i?'L':'M')+p.x+' '+p.y.toFixed(2)).join(' ');
+    $('#trace').setAttribute('d',path);
+    $('#area').setAttribute('d',path+' L720 318H0Z');
+    $('.chart-label').textContent=symbols[asset]+' / USD';
+    $('.chart-watermark').textContent=symbols[asset];
+    $('.time-start').textContent=['1 hour','1 day','1 week','1 month'][range]+' ago';
+    svg.setAttribute('aria-label',symbols[asset]+' sample chart, '+ranges[range]+', '+usd(price));
+    clearCursor();
+    if(draw && !reduce.matches) $('#trace').animate([{strokeDasharray:'1',strokeDashoffset:1},{strokeDasharray:'1',strokeDashoffset:0}],{duration:750,easing:'ease-out'});
+  }
+  function clearCursor(){
+    $('#historical').hidden=true;
+    $('#cursor').setAttribute('visibility','hidden');
+    $('#quote').textContent=usd(prices[asset]);
+  }
+  svg.onpointermove=e=>{
+    const rect=svg.getBoundingClientRect();
+    const p=points[Math.max(0,Math.min(120,Math.round((e.clientX-rect.left)/rect.width*120)))];
+    $('#cursor').setAttribute('visibility','visible');
+    $('#cursor path').setAttribute('d','M0 '+p.y+'H720 M'+p.x+' 0V318');
+    $('#cursor circle').setAttribute('cx',p.x);
+    $('#cursor circle').setAttribute('cy',p.y);
+    const tip=$('#historical');
+    tip.hidden=false;
+    tip.textContent=usd(p.v);
+    tip.style.left=Math.max(50,Math.min(rect.width-50,p.x*rect.width/720))+'px';
+  };
+  svg.onpointerleave=clearCursor;
+  svg.onpointercancel=clearCursor;
+  function estimate(){
+    const raw=qty.value.trim();
+    const amount=/^(?:\d{1,7}(?:\.\d{0,6})?|\.\d{1,6})$/.test(raw)?Math.round(Number(raw)*scale):0;
+    const total=Math.round(amount/scale*prices[asset]);
+    $('#total').textContent=total?usd(total):'—';
+    return {amount,total};
+  }
+  function ticket(){
+    pickSide(side);
+    $('#unit').textContent=symbols[asset];
+    $('#available').textContent='Available · '+(side?units(positions[asset])+' '+symbols[asset]:usd(cash));
+    $('.demo-order-cta').textContent=(side?'Sell ':'Buy ')+symbols[asset]+' · Demo';
+    $('#order').classList.toggle('sell',!!side);
+    estimate();
+  }
+  qty.oninput=()=>{receipt.textContent='';estimate()};
+  $('#order').onsubmit=e=>{
+    e.preventDefault();
+    const {amount,total}=estimate();
+    if(!amount || amount/scale*prices[asset]<1){receipt.textContent='Use up to 6 decimals and a minimum of $0.01.';return}
+    if(side?amount>positions[asset]:total>cash){receipt.textContent=side?'Not enough '+symbols[asset]+' to sell.':'Not enough demo cash.';return}
+    positions[asset]+=side?-amount:amount;
+    cash+=side?total:-total;
+    receipt.textContent=(side?'Sold ':'Bought ')+units(amount)+' '+symbols[asset]+' for '+usd(total);
+    if(!reduce.matches)receipt.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],300);
+    ticket();
+    portfolio();
+  };
+  let example=0;
+  const rows=all('.feature-row');
+  function showcase(index){
+    example=index;
+    rows.forEach((row,i)=>row.querySelector('button').setAttribute('aria-pressed',index===i));
+    const box=$('#example');
+    const headings=['Sample quotes','Limit buy · Example','Sample allocation'];
+    box.innerHTML='<small>'+headings[index]+'</small>';
+    if(index===0){
+      symbols.slice(0,4).forEach((name,i)=>{
+        const bars=Array.from({length:18},(_,j)=>'<i style="height:'+(50+35*Math.sin(j*.42+i+tick*.3))+'%"></i>').join('');
+        box.insertAdjacentHTML('beforeend','<div><b>'+name+'</b><span class="spark">'+bars+'</span>'+usd(prices[i])+'</div>');
+      });
+    }else if(index===1){
+      ['01 · Set price|$80,000','02 · Wait|$80,420','03 · Price reached|$79,990','04 · Filled|0.1 BTC'].forEach((line,i)=>{
+        const [step,value]=line.split('|');
+        box.insertAdjacentHTML('beforeend','<div style="animation-delay:'+i*.24+'s"><b>'+step+'</b>'+value+'</div>');
+      });
+    }else{
+      const values=allocation();
+      const total=values.reduce((a,b)=>a+b,0);
+      box.insertAdjacentHTML('beforeend','<strong>'+usd(total)+'</strong><div class="stack">'+values.map((v,i)=>'<i style="width:'+100*v/total+'%;background:'+colors[i]+'"></i>').join('')+'</div><div>Cash <b>'+usd(cash)+'</b></div><div>Crypto <b>'+usd(total-cash)+'</b></div>');
+    }
+  }
+  rows.forEach((row,i)=>{
+    row.onclick=()=>showcase(i);
+    row.onpointerenter=e=>{if(e.pointerType==='mouse'&&innerWidth>820)showcase(i)};
+    row.querySelector('button').onfocus=()=>showcase(i);
+  });
+  const allocation=()=>[cash,...positions.map((n,i)=>Math.round(n/scale*prices[i]))];
+  let lastEquity=0, animation;
+  function portfolio(){
+    const values=allocation();
+    const total=values.reduce((a,b)=>a+b,0);
+    $('#cash').textContent=usd(cash);
+    $('#holdings').textContent=usd(total-cash);
+    const pnl=total-start;
+    $('#profit').textContent=(pnl>0?'+':'')+usd(pnl);
+    $('#profit').style.color=pnl<0?'#fb9985':'#addcb9';
+    cancelAnimationFrame(animation);
+    const from=lastEquity, began=performance.now();
+    function count(now){
+      const progress=reduce.matches?1:Math.min(1,(now-began)/550);
+      lastEquity=from+(total-from)*(1-(1-progress)**3);
+      $('#equity').textContent=usd(lastEquity);
+      if(progress<1)animation=requestAnimationFrame(count);
+    }
+    count(began);
+    const ring=$('.ring-graphic svg');
+    ring.replaceChildren();
+    $('#legend').replaceChildren();
+    let offset=0;
+    values.forEach((value,i)=>{
+      if(!value)return;
+      const name=i?symbols[i-1]:'Cash';
+      const share=value*100/total;
+      const arc=document.createElementNS(svg.namespaceURI,'circle');
+      const attrs={cx:50,cy:50,r:40,pathLength:100,fill:'none',stroke:colors[i],'stroke-width':17,'stroke-dasharray':share+' 100','stroke-dashoffset':-offset};
+      for(const [k,v] of Object.entries(attrs))arc.setAttribute(k,v);
+      offset+=share;
+      ring.append(arc);
+      const label=document.createElement('button');
+      label.style.color=colors[i];
+      label.textContent=name+' '+share.toFixed(1)+'%';
+      label.title=usd(value);
+      $('#legend').append(label);
+      const highlight=active=>{
+        $('.ring-center span').textContent=active?name:'TOTAL VALUE';
+        $('#equity').style.visibility=active?'hidden':'';
+        $('.ring-center').dataset.value=active?usd(value):'';
+        arc.style.strokeWidth=active?'20':'17';
+      };
+      for(const el of [arc,label]){
+        el.onpointerenter=el.onfocus=()=>highlight(true);
+        el.onpointerleave=el.onblur=()=>highlight(false);
+      }
+      label.onclick=()=>highlight(true);
+    });
+    $('.ring-center span').textContent='TOTAL VALUE';
+    $('#equity').style.visibility='';
+    $('.ring-center').dataset.value='';
+    if(example!==1)showcase(example);
+  }
+  function render(draw){
+    pickAsset(asset);
+    chart(draw);
+    ticket();
+    portfolio();
+  }
+  function reset(){
+    asset=side=tick=0;
+    range=1;
+    prices=base.slice();
+    cash=6000000;
+    positions=[250000,5000000,50000000,0,0,0];
+    qty.value='0.01';
+    receipt.textContent='';
+    render(true);
+  }
+  $('#restart').onclick=reset;
+  reset();
+  if ('IntersectionObserver' in window) {
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        if(entry.target===svg)chart(true);
+        else {
+          lastEquity=0;
+          portfolio();
+          const ring=$('.ring-graphic svg');
+          ring.classList.add('enter');
+          setTimeout(()=>ring.classList.remove('enter'),1200);
+        }
+        observer.unobserve(entry.target);
+      }
+    },{threshold:.32});
+    observer.observe(svg);
+    observer.observe($('.portfolio-preview'));
+  }
+  setInterval(()=>{
+    if(document.hidden||reduce.matches||document.activeElement===qty||$('.terminal-outer').matches(':hover,:active')||$('.portfolio-preview').matches(':hover,:focus-within'))return;
+    tick++;
+    prices=base.map((v,i)=>Math.round(v*(1+.004*Math.sin(tick*.35+i))));
+    render(false);
+  },4500);
+})();
+for(const link of document.querySelectorAll('.start,.pill')){
+  link.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const r=link.getBoundingClientRect();
+    link.style.translate=(e.clientX-r.left-r.width/2)*.12+'px '+(e.clientY-r.top-r.height/2)*.16+'px';
+  });
+  link.addEventListener('pointerleave',()=>link.style.translate='');
+}
+</script>
 </body>
 </html>
