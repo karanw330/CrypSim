@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="./js/config.js" defer></script>
+  <script id="app-config" src="./js/config.js" defer></script>
   <style>
     :root {color-scheme:dark;--light:#f8f9ff;--muted:#b4b9c7}
     * {box-sizing:border-box}
@@ -1266,9 +1266,9 @@
         document.querySelectorAll('.reveal').forEach(function (el) {observer.observe(el);});
       }
 
-      // A gentle backend health check retains the original landing page's wake-up behaviour.
-      var api = window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL;
-      if (api) {
+      // config.js is deferred. Start as soon as it loads, independently of the animation scripts.
+      function wakeBackend() {
+        var api = window.APP_CONFIG.API_BASE_URL;
         var tries = 0;
         var ping = async function () {
           try {
@@ -1289,8 +1289,15 @@
             if (text) text.textContent = 'Backend currently unavailable';
           }
         };
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ping);
-        else ping();
+        ping();
+      }
+      var config = document.getElementById('app-config');
+      if (window.APP_CONFIG) wakeBackend();
+      else {
+        config.addEventListener('load', wakeBackend, {once:true});
+        config.addEventListener('error', function () {
+          document.getElementById('connectionStatus').textContent = 'Backend configuration unavailable';
+        }, {once:true});
       }
 
     })();
