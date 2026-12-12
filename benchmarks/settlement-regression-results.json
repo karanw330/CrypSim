@@ -1,0 +1,1719 @@
+{
+  "fixture_matches_rest": {
+    "limit": true,
+    "stop": true,
+    "mixed": true
+  },
+  "regressions": {
+    "multi-unit limit buy": [
+      {
+        "phase": "placed",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1000,
+          "locked_usd": 200,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              2,
+              200
+            ]
+          ],
+          "trades": []
+        },
+        "actual": {
+          "balance_usd": 1000.0,
+          "locked_usd": 200.0,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              2.0,
+              200.0
+            ]
+          ],
+          "trades": []
+        }
+      },
+      {
+        "phase": "filled",
+        "passed": true,
+        "expected": {
+          "balance_usd": 800,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2,
+              200
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              200,
+              2,
+              100,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 800.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2.0,
+              200.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              200.0,
+              2.0,
+              100.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "final tick replay",
+        "passed": true,
+        "expected": {
+          "balance_usd": 800,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2,
+              200
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              200,
+              2,
+              100,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 800.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2.0,
+              200.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              200.0,
+              2.0,
+              100.0,
+              true
+            ]
+          ]
+        }
+      }
+    ],
+    "multi-unit stop buy above trigger with sufficient cash": [
+      {
+        "phase": "placed",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1000,
+          "locked_usd": 300,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "active",
+              3,
+              300
+            ]
+          ],
+          "trades": []
+        },
+        "actual": {
+          "balance_usd": 1000.0,
+          "locked_usd": 300.0,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "active",
+              3.0,
+              300.0
+            ]
+          ],
+          "trades": []
+        }
+      },
+      {
+        "phase": "filled",
+        "passed": true,
+        "expected": {
+          "balance_usd": 640,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3,
+              360
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              360,
+              3,
+              120,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 640.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3.0,
+              360.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              360.0,
+              3.0,
+              120.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "final tick replay",
+        "passed": true,
+        "expected": {
+          "balance_usd": 640,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3,
+              360
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              360,
+              3,
+              120,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 640.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3.0,
+              360.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              360.0,
+              3.0,
+              120.0,
+              true
+            ]
+          ]
+        }
+      }
+    ],
+    "limit buy below reserved price": [
+      {
+        "phase": "placed",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1000,
+          "locked_usd": 240,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              2,
+              240
+            ]
+          ],
+          "trades": []
+        },
+        "actual": {
+          "balance_usd": 1000.0,
+          "locked_usd": 240.0,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              2.0,
+              240.0
+            ]
+          ],
+          "trades": []
+        }
+      },
+      {
+        "phase": "filled",
+        "passed": true,
+        "expected": {
+          "balance_usd": 820,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2,
+              180
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180,
+              2,
+              90,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 820.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2.0,
+              180.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180.0,
+              2.0,
+              90.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "final tick replay",
+        "passed": true,
+        "expected": {
+          "balance_usd": 820,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2,
+              180
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180,
+              2,
+              90,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 820.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              2.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2.0,
+              180.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180.0,
+              2.0,
+              90.0,
+              true
+            ]
+          ]
+        }
+      }
+    ],
+    "single-unit limit buy": [
+      {
+        "phase": "placed",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1000,
+          "locked_usd": 100,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              1,
+              100
+            ]
+          ],
+          "trades": []
+        },
+        "actual": {
+          "balance_usd": 1000.0,
+          "locked_usd": 100.0,
+          "holdings": [],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              1.0,
+              100.0
+            ]
+          ],
+          "trades": []
+        }
+      },
+      {
+        "phase": "filled",
+        "passed": true,
+        "expected": {
+          "balance_usd": 900,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              1,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              1,
+              100
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100,
+              1,
+              100,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 900.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              1.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              1.0,
+              100.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100.0,
+              1.0,
+              100.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "final tick replay",
+        "passed": true,
+        "expected": {
+          "balance_usd": 900,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              1,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              1,
+              100
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100,
+              1,
+              100,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 900.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              1.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              1.0,
+              100.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100.0,
+              1.0,
+              100.0,
+              true
+            ]
+          ]
+        }
+      }
+    ],
+    "sell with reservations on two symbols": [
+      {
+        "phase": "placed",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1000,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3,
+              2
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4,
+              3
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "active",
+              2,
+              200
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "active",
+              3,
+              120
+            ]
+          ],
+          "trades": []
+        },
+        "actual": {
+          "balance_usd": 1000.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3.0,
+              2.0
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4.0,
+              3.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "active",
+              2.0,
+              200.0
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "active",
+              3.0,
+              120.0
+            ]
+          ],
+          "trades": []
+        }
+      },
+      {
+        "phase": "BTC filled, ETH pending",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1220,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3,
+              0
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4,
+              3
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              2,
+              220
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "active",
+              3,
+              120
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              220,
+              2,
+              110,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 1220.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3.0,
+              0.0
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4.0,
+              3.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              2.0,
+              220.0
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "active",
+              3.0,
+              120.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              220.0,
+              2.0,
+              110.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "both filled",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1340,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3,
+              0
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              2,
+              220
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "completed",
+              3,
+              120
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              220,
+              2,
+              110,
+              true
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              120,
+              3,
+              40,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 1340.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3.0,
+              0.0
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              2.0,
+              220.0
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "completed",
+              3.0,
+              120.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              220.0,
+              2.0,
+              110.0,
+              true
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              120.0,
+              3.0,
+              40.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "final tick replay",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1340,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3,
+              0
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              2,
+              220
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "completed",
+              3,
+              120
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              220,
+              2,
+              110,
+              true
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              120,
+              3,
+              40,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 1340.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3.0,
+              0.0
+            ],
+            [
+              "BINANCE:ETHUSDT",
+              4.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              2.0,
+              220.0
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              "stop-loss",
+              "Sell",
+              "completed",
+              3.0,
+              120.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              220.0,
+              2.0,
+              110.0,
+              true
+            ],
+            [
+              2,
+              "BINANCE:ETHUSDT",
+              120.0,
+              3.0,
+              40.0,
+              true
+            ]
+          ]
+        }
+      }
+    ],
+    "same user, multiple pending buys": [
+      {
+        "phase": "placed",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1000,
+          "locked_usd": 560,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              1,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              2,
+              200
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "active",
+              3,
+              360
+            ]
+          ],
+          "trades": []
+        },
+        "actual": {
+          "balance_usd": 1000.0,
+          "locked_usd": 560.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              1.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "active",
+              2.0,
+              200.0
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "active",
+              3.0,
+              360.0
+            ]
+          ],
+          "trades": []
+        }
+      },
+      {
+        "phase": "limit filled, stop pending",
+        "passed": true,
+        "expected": {
+          "balance_usd": 820,
+          "locked_usd": 360,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2,
+              180
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "active",
+              3,
+              360
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180,
+              2,
+              90,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 820.0,
+          "locked_usd": 360.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              3.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2.0,
+              180.0
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "active",
+              3.0,
+              360.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180.0,
+              2.0,
+              90.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "both filled",
+        "passed": true,
+        "expected": {
+          "balance_usd": 460,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              6,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2,
+              180
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3,
+              360
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180,
+              2,
+              90,
+              true
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              360,
+              3,
+              120,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 460.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              6.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2.0,
+              180.0
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3.0,
+              360.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180.0,
+              2.0,
+              90.0,
+              true
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              360.0,
+              3.0,
+              120.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "final tick replay",
+        "passed": true,
+        "expected": {
+          "balance_usd": 460,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              6,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2,
+              180
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3,
+              360
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180,
+              2,
+              90,
+              true
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              360,
+              3,
+              120,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 460.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              6.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Buy",
+              "completed",
+              2.0,
+              180.0
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              "stop-loss",
+              "Buy",
+              "completed",
+              3.0,
+              360.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              180.0,
+              2.0,
+              90.0,
+              true
+            ],
+            [
+              2,
+              "BINANCE:BTCUSDT",
+              360.0,
+              3.0,
+              120.0,
+              true
+            ]
+          ]
+        }
+      }
+    ],
+    "single-unit limit sell": [
+      {
+        "phase": "placed",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1000,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              4,
+              1
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "active",
+              1,
+              100
+            ]
+          ],
+          "trades": []
+        },
+        "actual": {
+          "balance_usd": 1000.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              4.0,
+              1.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "active",
+              1.0,
+              100.0
+            ]
+          ],
+          "trades": []
+        }
+      },
+      {
+        "phase": "filled",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1100,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              4,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              1,
+              100
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100,
+              1,
+              100,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 1100.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              4.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              1.0,
+              100.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100.0,
+              1.0,
+              100.0,
+              true
+            ]
+          ]
+        }
+      },
+      {
+        "phase": "final tick replay",
+        "passed": true,
+        "expected": {
+          "balance_usd": 1100,
+          "locked_usd": 0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              4,
+              0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              1,
+              100
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100,
+              1,
+              100,
+              true
+            ]
+          ]
+        },
+        "actual": {
+          "balance_usd": 1100.0,
+          "locked_usd": 0.0,
+          "holdings": [
+            [
+              "BINANCE:BTCUSDT",
+              4.0,
+              0.0
+            ]
+          ],
+          "orders": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              "limit",
+              "Sell",
+              "completed",
+              1.0,
+              100.0
+            ]
+          ],
+          "trades": [
+            [
+              1,
+              "BINANCE:BTCUSDT",
+              100.0,
+              1.0,
+              100.0,
+              true
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "additional_correctness_checks": [
+    {
+      "phase": "stop gap beyond available cash",
+      "passed": false,
+      "expected": {
+        "minimum_balance_usd": 0
+      },
+      "placed": {
+        "balance_usd": 200.0,
+        "locked_usd": 200.0,
+        "holdings": [],
+        "orders": [
+          [
+            1,
+            "BINANCE:BTCUSDT",
+            "stop-loss",
+            "Buy",
+            "active",
+            2.0,
+            200.0
+          ]
+        ],
+        "trades": []
+      },
+      "actual": {
+        "balance_usd": -50.0,
+        "locked_usd": 0.0,
+        "holdings": [
+          [
+            "BINANCE:BTCUSDT",
+            2.0,
+            0.0
+          ]
+        ],
+        "orders": [
+          [
+            1,
+            "BINANCE:BTCUSDT",
+            "stop-loss",
+            "Buy",
+            "completed",
+            2.0,
+            250.0
+          ]
+        ],
+        "trades": [
+          [
+            1,
+            "BINANCE:BTCUSDT",
+            250.0,
+            2.0,
+            125.0,
+            true
+          ]
+        ]
+      }
+    }
+  ]
+}
